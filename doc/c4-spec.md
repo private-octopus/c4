@@ -91,8 +91,8 @@ controls the transport stack by setting the congestion window
 (CWND) and the pacing rate (see {{congestion-response}}).
 
 C4 introduces the concept of "sensitivity" (see {{sensitivity}})
-to ensure that flows using a large amount of bandwidth are more
-"sensitive" to congestion signals than flows using fewer bandwidth,
+to ensure that flows using a large amount of bandwidth back off
+more on congestion signals than flows using fewer bandwidth,
 and thus that multiple flows sharing a common bottleneck are driven
 to share the resource evenly.
 
@@ -233,6 +233,9 @@ alpha_current; /* coefficient alpha used in the current state */
 alpha_previous; /* coefficient alpha used in the previous era */
 era_max_rtt; /* max RTT observed during this era */
 era_min_rtt; /* min RTT observed during this era */
+nb_lost_era; /* packets lost during this era */
+nb_lost_previous; /* packets lost during the previous era */
+nb_sent_previous; /* packets sent during the previous era */
 ~~~
 
 These variables are initialized at the beginning of the era.
@@ -585,47 +588,52 @@ in some condition also reducing the nominal max RTT. C4 monitors
 
 C4 monitors successive RTT measurements and compare them to
 a reference value, defined as the sum of the "nominal max rtt"
-and a "delay threshold". C4 monitors the arrival of packet losses
-computes a "smoothed error rate", and compares it to a
+and a "delay threshold". C4 monitors the arrival of packet losses,
+computes a "loss rate", and compares it to a fixed
 "loss threshold". When the path supports ECN, C4 monitors the
 arrival of ECN marks and computes a "smoothed CE rate",
-and compares it to a "CE threshold". These coefficients
-depend on the sensitivity coefficient defined in {{sensitivity}}.
+and compares it to a fixed "CE threshold". The reduction of the
+nominal rate after a congestion signal depends on the sensitivity
+coefficient defined in {{sensitivity}}.
 
 ## Variable Sensitivity {#sensitivity}
 
-The three congestion detection thresholds are
-function of the "sensitivity" coefficient,
+The reduction of the nominal rate after a congestion signal
+(see {{rate-reduction}}) is a function of the "sensitivity" coefficient,
 which increases with the nominal rate of the flow. Flows
 operating at a low data rate have a low sensitivity coefficient
-and reacts slower to congestion signals than flows operating
+and back off less on congestion signals than flows operating
 at a higher rate. If multiple flows share the same bottleneck,
-the flows with higher data rate will detect congestion signals
-and back off faster than flow operating at lower rate. This will
-drive these flows towards sharing the available resource evenly.
+they see about the same congestion signals, but the flows with
+higher data rate back off more than flows operating at lower rate.
+This drives these flows towards sharing the available resource evenly.
 
-The sensitivity coefficient varies from 0 to 1, according to
-a simple curve:
+The sensitivity coefficient varies from 0 to 1 with the logarithm
+of the nominal rate:
 
-* set sensitivity to 0 if data rate is lower than 50000 B/s
-* linear interpolation between 0 and 0.92 for values
-  between 50,000 and 1,000,000 B/s.
-* linear interpolation between 0.92 and 1 for values
-  between 1,000,000 and 10,000,000 B/s.
-* set sensitivity to 1 if data rate is higher than
-  10,000,000 B/s
+* set sensitivity to 0 if the nominal rate is lower than 64,000 B/s (512 kb/s),
+* set sensitivity to 1 if the nominal rate is higher than 12,500,000 B/s (100 Mb/s),
+* in between, interpolate on a log scale:
 
-The sensitivity index is then used to set the value of delay and
-loss and CE thresholds.
+~~~
+    sensitivity = log(nominal_rate / 64000) / log(12500000 / 64000)
+~~~
+
+The low end of the range covers uplinks capped at 512 kb/s. Above 100 Mb/s,
+all flows have the same sensitivity: fairness between such flows matters less.
+
+Earlier versions of C4 also used the sensitivity to set the
+delay, loss and CE thresholds. Rate-dependent thresholds turned out
+to hurt fairness: the slower flow typically sees the same marks or
+losses as the faster flow, but gets fewer samples per acknowledgement,
+which makes its estimates noisier. The thresholds are now fixed.
 
 ## Detecting Excessive Delays
 
-The delay threshold is function of the nominal max RTT and the
-sensitivity coefficient:
+The delay threshold is a fixed fraction of the nominal max RTT:
 
 ~~~
-    delay_fraction = 1/16 + (1 - sensitivity)*3/16
-    delay_threshold = min(25ms, delay_fraction*nominal_max_rtt)
+    delay_threshold = min(25ms, nominal_max_rtt/16)
 ~~~
 
 A delay congestion signal is detected if:
@@ -636,25 +644,34 @@ A delay congestion signal is detected if:
 
 ## Detecting Excessive Losses
 
-C4 maintains an average loss rate, updated for every packet
-as:
+C4 computes the loss rate over the current and the previous era,
+counting only ack-eliciting packets. When a packet is declared lost:
 
 ~~~
-    if packet_is_lost:
-        loss = 1
-    else:
-        loss = 0
-    smoothed_loss_rate = (loss + 15*smoothed_loss_rate)/16
+    nb_lost_era += 1
+    nb_sent = nb_sent_previous + packets_sent_in_current_era
+    loss_rate = (nb_lost_era + nb_lost_previous) / max(nb_sent, 64)
 ~~~
 
-The loss threshold is computed as:
+At the end of an era, `nb_lost_previous` and `nb_sent_previous` take the
+values of the era that ends, and `nb_lost_era` is reset to 0. All three are
+reset to 0 when entering the initial state, when exiting recovery, and after
+persistent congestion, so that the next measurements reflect the new rate.
+
+A per-packet moving average would react to a single loss, because one loss
+moves it by 1/16, more than the threshold. Counting over two eras,
+with a floor of 64 packets, means that a single isolated loss does not
+cross the threshold.
+
+The loss threshold is fixed, at any data rate:
 
 ~~~
-    loss_threshold = 0.02 + 0.50 * (1-sensitivity);
+    loss_threshold = 0.02
 ~~~
 
-A loss is detected if the smoothed loss rate is larger than the threshold.
-In that case, the coefficient `beta` is set to 1/4.
+A loss is detected if the loss rate is larger than the threshold.
+In that case, the coefficient `beta` is set to 1/4, before the
+sensitivity adjustment described in {{rate-reduction}}.
 
 ### Do not react to Probe Time Out {#no-pto}
 
@@ -671,29 +688,36 @@ only react to those losses that are detected by gaps in acknowledgements.
 The way we handle ECN signals is designed to be compatible with L4S {{RFC9331}}.
 When the path supports ECN marking, C4 monitors the arrival of ECN/CE and
 ECN/ECT(1) marks by computing the ratio `ecn_alpha`. Congestion is detected
-when that ratio exceeds `ecn_threshold`, which varies depending on the
-sensitivity coefficient:
+when that ratio exceeds a fixed `ecn_threshold`:
 
 ~~~
-ecn_threshold = (2-sensitivity)*3/32
+ecn_threshold = 3/32
 ~~~
 
-The ratio `ecn_alpha` is
-updated each time an acknowledgement is received, as follow:
+The ratio `ecn_alpha` is updated when an acknowledgement is received,
+once at least 16 packets have been reported since the last update:
 
 ~~~
-delta_ce = increase in the reported CE marks
-delta_ect1 = increase in the reported ECT(1) marks
-frac = delta_ce / (delta_ce + delta_ect1)
+delta_ce = increase in the reported CE marks since the last update
+delta_ect1 = increase in the reported ECT(1) marks since the last update
 
-if frac >= 0.5:
-    ecn_alpha = frac
-else:
-    ecn_alpha += (frac - ecn_alpha)/16
+if delta_ce + delta_ect1 >= 16:
+    frac = delta_ce / (delta_ce + delta_ect1)
+    if frac >= 0.5 and frac > ecn_alpha:
+        ecn_alpha = frac
+    else:
+        ecn_alpha += (frac - ecn_alpha)/16
 
 if ecn_alpha > ecn_threshold:
     report congestion
 ~~~
+
+The minimum sample matters for fairness. A slow flow receives
+acknowledgements that cover few packets, e.g., 4 instead of 15 for a
+flow twice as fast. Without the minimum, one or two CE marks in such a
+small acknowledgement would set `ecn_alpha` to 0.5 or more, so the
+slow flow would back off by the maximum while the fast flow, seeing the
+same marking rate on the same queue, would barely react.
 
 Congestion detection causes C4 to enter recovery. The
 ration `ecn_alpha` is set to zero on exit of recovery.
@@ -722,7 +746,7 @@ corresponding to the congestion signal:
 
 The coefficient `beta` differs depending on the nature of the congestion
 signal. For packet losses, it is set to `1/4`, similar to the
-value used in Cubic. 
+value used in Cubic.
 
 For delay based losses, it is proportional to the
 difference between the measured RTT and the target RTT divided by
@@ -739,6 +763,13 @@ to the difference between `ecn_alpha` and `ecn_threshold`, capped to `1/4`:
 
 ~~~
     beta = min(1/4, (ecn_alpha - ecn_threshold)/ ecn_threshold)
+~~~
+
+In all three cases, `beta` is then scaled by the sensitivity
+coefficient (see {{sensitivity}}), so that faster flows back off more:
+
+~~~
+    beta = beta * (1 + sensitivity)/2
 ~~~
 
 ### Reaction to persistent congestion {#persistent-congestion}

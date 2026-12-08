@@ -905,6 +905,66 @@ a couple of such tests in our test suite with total capacity higher than
 We will revisit the definition of the curve, probably to have the sensitivity
 follow the logarithm of data rate.
 
+We later removed the sensitivity from the loss threshold, which is now fixed
+at 2%. The per-packet moving average of the loss rate moved by 1/16 for each loss,
+so a single isolated loss was enough to cross a 2% threshold, and only the
+large low-rate threshold hid that. On a media flow with sparse link losses,
+these cuts pushed the rate below the media rate, and the re-climb that followed
+was counted as growth, sending C4 back to the initial state. The loss rate is
+now computed over the current and previous era, with a floor of 64 packets,
+so that one isolated loss stays under the threshold.
+
+We then removed the sensitivity from the delay and CE thresholds too, and
+used it only to scale the back-off, as `beta * (1 + sensitivity)/2` for all
+congestion signals. The sensitivity now follows the logarithm of the rate,
+from 0 at 512 kb/s to 1 at 100 Mb/s. In tests with two C4 flows on an L4S
+bottleneck, the late flow kept only about a third of the link. Tracing showed
+that both flows saw the same CE marking rate, about 16%, but the slower flow
+received acknowledgements covering a median of 4 packets, against 15 for the
+faster flow. The CE ratio was computed per acknowledgement, and a ratio of
+50% or more set `ecn_alpha` directly, so one or two marks in a small
+acknowledgement made the slow flow back off by the maximum, while the fast
+flow barely reacted. Rate-dependent CE thresholds made this worse, because
+the slow flow with the higher threshold still crossed it on every small
+sample. Waiting for at least 16 reported packets before updating `ecn_alpha`
+removed the bias: the late flow now gets about 46% of the link.
+
+This leaves C4 with two different filters: losses are counted over the
+current and previous era, while CE marks feed a moving average updated
+on acknowledgements that cover at least 16 packets. We tried to use the
+same filter for both signals, and both attempts made things worse.
+
+Smoothing the loss rate like `ecn_alpha`, over samples of at least 64
+packets, delays the reaction to losses. C4 then took 71% of the link
+against Cubic instead of 60%, 85% instead of 69% against BBR on a
+large link, and the overshoot that the per-era count had removed came
+back on a 512 kB/s link.
+
+Computing the CE ratio over the current and previous era, like losses,
+first cost about 6% of throughput on a single L4S flow. After the
+initial phase, the era window was cleared, but the next acknowledgements
+still carried CE marks for packets sent while the initial queue drained,
+which caused four extra back-offs. Ignoring the CE marks reported before
+the acknowledgement of the first packet sent after the clear fixed that.
+But with two C4 flows on an L4S bottleneck, the late flow again stayed
+near 40% of the link for several seconds. The era ratio crosses the 9.4%
+threshold as soon as the marking rises, so each flow backs off often,
+by a small amount: the rate dropped by about 7% per back-off, against
+16 to 20% with the moving average, which only crosses the threshold
+when the marking is heavy. Both flows see the same marking rate and cut
+by the same proportion, so the ratio between their rates persists.
+Fewer, deeper cuts let the two flows converge.
+
+The two signals differ in nature. Losses are rare and each one is a
+discrete event, so C4 counts them over a window large enough that a
+single loss stays below the threshold. CE marks are frequent and their
+rate grows with the queue, so a moving average that reacts to sustained
+heavy marking works better. What the two filters share is a minimum
+sample: losses are counted over at least 64 packets, so that a single
+loss stays below the 2% threshold, and the CE ratio is only computed
+from acknowledgements that report at least 16 packets, so that one or
+two marks in a small acknowledgement do not read as a high marking rate.
+
 ## Cascade of Increases {#cascade}
 
 We sometimes encounter networks in which the available bandwidth changes rapidly.

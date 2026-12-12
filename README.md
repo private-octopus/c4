@@ -120,8 +120,27 @@ scenario is specified in a text file. Some examples of simulation scenarios are 
 in the `sim_specs` folder.
 
 The qlog traces produced by the simulation scenarios can be visualized with the
-Python script `qlogparse.py`, which produces a graphs showing how key parameters
-like congestion window or RTT vary for the simulated connections.
+script `qloggraph.py` of the [qlogtools](https://github.com/private-octopus/qlogtools)
+repository, which produces graphs showing how key parameters like congestion
+window or RTT vary for the simulated connections. qlogtools is a submodule of
+this repository: run `git submodule update --init` after cloning.
+
+To run the simulation specs and compute statistics, with the outputs of one run
+kept together in a run directory, for example to fill the c4, bbr and cubic
+columns of a report:
+
+```
+py scripts/test_loop.py --run-dir tmp/runs/<name> --clean --exe <path to pico_sim> "c4_*" "bbr_*" "cubic_*" -- -S <picoquic dir>
+py scripts/test_report.py tmp/runs/<name>/report.md tmp/runs/<name>/stats [<other stats dir> ...]
+```
+
+For each spec, `test_loop.py` writes the result of each run in `<run dir>/stats/<spec>.csv`,
+and the RTT, load and packet loss rate of each run in `<run dir>/stats/q_<spec>.csv`.
+It then keeps the qlogs (in `<run dir>/cclog`) and media logs (in `<run dir>/media`)
+of the worst run, the median run and up to 5 failed runs only, and lists them in
+`<run dir>/stats/kept_runs.csv`. Use `--keep-qlogs all` to keep every qlog, or `none`.
+Running more specs in the same run directory adds them to the run; `<run dir>/stats/specs.txt`
+lists the specs of the run, and `test_report.py` reports only those.
 
 Our first goal is to collect a robust set of simulation scenarios to investigate
 our list of issues, and refine our series of documents. This may require some

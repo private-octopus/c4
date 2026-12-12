@@ -1,0 +1,15 @@
+main_cc_algo: bbr
+main_start_time: 0
+main_scenario_text: =a1:d50:p2:S:n1500:80;
+nb_connections: 1
+main_target_time: 31000000
+data_rate_in_gbps: 0.001
+latency: 50000
+queue_delay_max: 100000
+icid: a0d1bb10
+qlog_dir: cclog
+link_scenario: 600000000:U0.001:D0.001:L50000:Q100000:B2:P199
+qperf_log: bbr_audio_loss_qperflog.csv
+media_stats_start: 200000
+media_latency_average: 110000
+media_latency_max: 115000

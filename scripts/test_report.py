@@ -1,7 +1,8 @@
 # Write a test report from the list of results.
 #
-# The statistics directory (./tmp/stats) has one CSV file per test case. The CSV
-# has column for:
+# The statistics directory (<run_dir>/stats) has one CSV file per test case,
+# written by test_loop.py, and one "q_" CSV per test case, written by qlogstats.py
+# with the RTT, load and packet loss of each run. The test CSV has column for:
 #  - result: Success or Fail
 #  - rep: from 1 to N, the repeat number
 #  - time: the execution time of the test
@@ -39,12 +40,12 @@ algo_dict = {
 # groups of tests
 
 test_groups = [
-    [ "network events", ["alone", "alone_200", "alone_1_5M", "alone_512k", "low_and_up", "drop_and_back", "blackhole", "short_long", "satellite"], "time", "Reaction to network events" ],
+    [ "network events", ["alone", "alone_200", "alone_1_5M", "alone_512k", "low_and_up", "drop_and_back", "blackhole", "short_long", "satellite", "satellite_loss"], "time", "Reaction to network events" ],
     [ "compete", [ "vs_bbr", "vs_c4", "vs_cubic", "after_c4", "before_c4", "vs_c4_lg", "vs_c4_lg2", "vs_bbr_lg", "vs_bbr_lg2", "vs_cubic_lg", "vs_cubic_lg2"], "time", "Competition" ],
     [ "buffer bloat", [ "bbloat", "bbloat_c4", "bbloat_bbr", "bbloat_cubic" ], "time", "Buffer bloat" ],
     [ "wifi", [ "wifi_bad", "wifi_fade", "wifi_suspension", "wifi_bad_bbr", "wifi_bad_c4", "wifi_bad_cubic" ], "time", "Wi-Fi"],
     [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr" ], "time", "ECN" ],
-    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload" ], "media", "Media" ],
+    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss" ], "media", "Media" ],
 ]
 
 
@@ -70,6 +71,12 @@ class test_report:
         x = self.df[metric].mean() * scale
         return safe_round(x)
 
+    def average_2d(self, metric, scale=1):
+        x = 0.0
+        if metric in self.df:
+            x = self.df[metric].mean() * scale
+        return 0.0 if math.isnan(x) else round(x, 2)
+
     def top90(self, metric, scale=1):
         x = self.df[metric].quantile(q=0.9, interpolation='linear') * scale
         return safe_round(x)
@@ -89,18 +96,40 @@ class test_case_group:
 
 # Grouping of reports
 
+# The specs of a run, listed by test_loop.py in <stats dir>/specs.txt, or None for
+# an older stats dir without the list.
+def read_spec_names(dir_path):
+    names = None
+    path = os.path.join(dir_path, "specs.txt")
+    if os.path.isfile(path):
+        names = set()
+        for line in open(path, "r"):
+            name = line.strip().split(",")[0]
+            if len(name) > 0:
+                names.add(name)
+    return names
+
 class report_list:
     def __init__(self, nb_alts):
         self.test_cases=dict()
         self.reported = set()
         self.nb_alts = nb_alts
+        self.missing = []
 
     def add_dir(self, dir_path, n):
-        for report_name in os.listdir(dir_path):
+        spec_names = read_spec_names(dir_path)
+        files = set(os.listdir(dir_path))
+        if spec_names is not None:
+            for name in sorted(spec_names):
+                if not (name + ".csv") in files or not ("q_" + name + ".csv") in files:
+                    self.missing.append(dir_path + ": " + name)
+        for report_name in sorted(files):
             if report_name.endswith(".csv"):
                 is_q = report_name.startswith("q_")
                 base_name = report_name[2:] if is_q else report_name
                 algo_case = base_name[:-4]
+                if spec_names is not None and not algo_case in spec_names:
+                    continue
                 algo_case_part = algo_case.split("_")
                 if len(algo_case_part) > 1:
                     algo = algo_case_part[0]
@@ -169,6 +198,7 @@ class report_list:
         else:
             self.do_metric_report(F, grp, tl, "average av_latency", 'alg_report', lambda rp: rp.average('av_latency'))
             self.do_metric_report(F, grp, tl, "top 90% max_latency", 'alg_report', lambda rp: rp.top90('max_latency'))
+        self.do_metric_report(F, grp, tl, "average packet loss rate", 'q_alg_report', lambda rp: rp.average_2d('loss_rate', 100), suffix="%")
 
     def do_report(self, F):
         self.reported = set()
@@ -203,9 +233,17 @@ class report_list:
 
             F.write("\n")
 
+        if len(self.missing) > 0:
+            F.write("## Missing results\n")
+            F.write("These specs are listed in specs.txt, but their results or qlog statistics are missing.\n\n")
+            for m in self.missing:
+                F.write("- " + m + "\n")
+            F.write("\n")
+
 def usage(ret_code):
     print("Usage: " + sys.argv[0] + " <output.md> <stats-dir> [<alt-dir>*]\n") 
     print("Stats dir contains stats summary for tests with C4 (current), BBR and Cubic.")
+    print("If a stats dir has a specs.txt file (written by test_loop.py), only the specs it lists are reported.")
     print("Each optional alt dir contains resuls with a version of C4 in development.")
     print("Results lines will show results for C4, BBR, Cubic and each version in test.")
     if ret_code != 0:

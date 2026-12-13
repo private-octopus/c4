@@ -180,7 +180,7 @@ when it is the sole user of a link. The list of test includes:
 
 * a 20Mbps connection,
 * a 200Mbps connection,
-* a geostationary satellite connection,
+* a geostationary satellite connection, with and without packet losses,
 * a sudden increase in path capacity, i.e. "low and up"
 * a sudden decrese in path capacity followed by a return to normal, i.e. "drop and back"
 * a sudden drop to 0 of path capacity for 2 seconds, i.e. a "black hole"
@@ -288,6 +288,15 @@ The scenario also tests the support for careful resume
 {{RFC9959}} by setting
 the remembered CWND to 18750000 bytes and the
 remembered RTT to 600.123ms.
+
+### Simulation of a satellite connection with packet losses (satellite_loss)
+
+This scenario repeats the geostationary satellite simulation, with the same
+100MB download and the same careful resume parameters, over a link that
+drops 1 packet out of 100 in each direction. These losses are caused by
+transmission errors, not by congestion. The scenario verifies that
+C4 keeps using the available capacity when the packet loss rate remains
+below the 2% loss threshold. The losses are evenly spaced, not random.
 
 ## Buffer Bloat
 
@@ -644,6 +653,18 @@ traffic on the feedback path, simulating a Cubic connection downloading
 10 MB of data, starting 2 seconds into the test. Using Cubic, the
 congestion window of this connection will grows steadily, building a queue
 and increasing the RTT values measured by the media connection.
+
+### Audio only with packet losses (audio_loss)
+
+The other media tests mix audio and video. This test only simulates an audio
+stream, sending an 80 bytes datagram every 20ms for 30 seconds, over a 1 Mbps
+connection with a 100ms RTT. Two packets are dropped in a row after every 198
+packets delivered, for a packet loss rate of about 1% in each direction. At
+such a low packet rate the two losses amount to 3% of the 64 packets over
+which C4 computes the loss rate, above the 2% threshold. The test verifies
+that the reaction to these losses does not delay the audio frames too much.
+Datagrams are not repeated, so the latency is measured on the frames that
+are received.
 
 # Simulation results {#results}
 

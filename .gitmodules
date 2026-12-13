@@ -1,0 +1,3 @@
+[submodule "qlogtools"]
+	path = qlogtools
+	url = https://github.com/private-octopus/qlogtools.git

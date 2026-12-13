@@ -2,7 +2,7 @@ main_cc_algo: cubic
 main_start_time: 0
 main_scenario_text: =b1:*1:397:20000000;
 nb_connections: 1
-main_target_time: 22000000
+main_target_time: 23000000
 data_rate_in_gbps: 0.01
 icid: 5410cb00
 qlog_dir: cclog

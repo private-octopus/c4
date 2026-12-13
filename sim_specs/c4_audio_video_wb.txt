@@ -1,0 +1,17 @@
+main_cc_algo: c4
+main_start_time: 0
+main_scenario_text: =a1:d50:p2:S:n2000:80;=t1:s1:p7:S:n30:1;=vlow:=t1:s30:p4:S:n300:3750:G30:I37500;=vmid:=t1:s30:p6:S:n300:6250:G30:I62500:D250000;
+nb_connections: 1
+main_target_time: 41500000
+data_rate_in_gbps: 0.02
+latency: 1000
+jitter: 7000
+wifi_jitter: 1
+queue_delay_max: 100000
+icid: a01dc4fb
+qlog_dir: cclog
+qperf_log: c4_audio_video_wb_qperflog.csv
+media_stats_start: 200000
+media_latency_average: 350000
+media_latency_max: 2000000
+media_excluded: t1, vmid

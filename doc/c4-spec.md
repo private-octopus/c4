@@ -39,6 +39,7 @@ normative:
 informative:
    RFC6582:
    RFC9000:
+   RFC9002:
    I-D.ietf-moq-transport:
    RFC9331:
    RFC9406:
@@ -138,7 +139,7 @@ If we are not in a congestion situation, we update the
 nominal rate:
 
 ~~~
-if not congested and nominal_rate > rate_estimate:
+if not congested and rate_estimate > nominal_rate:
     nominal_rate = rate_estimate
 ~~~
 
@@ -149,7 +150,10 @@ congestion events, as specified in {{congestion-response}}.
 The "congested" condition is defined as being in the
 recovery state and having either entered that state due
 to a congestion event, or having received a congestion
-event after entering recovery. 
+event after entering recovery. There is one exception: if the
+congestion event was received in the Resuming state,
+measurements received during recovery do update the
+nominal rate, see {{c4-resuming}}.
 
 Updating the nominal rate
 in these conditions would cause a congestion bounce: the
@@ -218,6 +222,8 @@ C4 maintains a set of variables tracking the evolution of the flow:
   Cruising, Probing or Pushing.
 - running min RTT, an approximation of the min RTT for the flow,
 - number of eras without increase (see {{c4-initial}}),
+- the pacing coefficient, the history of growth and the evidence of "no growth"
+  used during the Initial state (see {{initial-growth}}),
 - the number of successive congestion events and the recent maximum rate,
   used to detect and manage persistent congestion (see {{persistent-congestion}}),
 - the estimate of the backlog, as a fraction between 0 and 1 (see {{draining}}).
@@ -248,11 +254,13 @@ The state machine for C4 has the following states:
   increase for 3 consecutive round trips. When the
   connection exits startup, it enters "recovery".
 * "resuming": management of careful resume, during which the CWND and pacing rate are
-  pegged to the seed values. The state lasts for 2 eras,
+  derived from the seed values. The state lasts for 2 eras,
   giving enough time for the rate measurement to stabilize.
   The eras are expanded if the connection is app limited,
   to avoid exiting too early. After two eras, or at any time
   if congestion is detected, the state transitions to recovery.
+  The growth of the rate then determines whether the next state is
+  "startup", "pushing" or "cruising".
 * "recovery": the connection enters that state after
   "startup", "pushing", or a congestion detection in
   a "cruising" state. It remains in that state for
@@ -368,6 +376,33 @@ if (c4_state == initial and pacing_rate < 1,048,576 bps):
     pacing_rate = 1,048,576 bps
 ~~~
 
+The nominal rate is measured over a full RTT, and lags behind the
+capacity of the path when that capacity is being discovered. C4 thus
+also considers the "peak rate", defined as
+the highest of the delivery rates measured on the path over short intervals,
+of at least 1 millisecond. If the peak rate is larger than the pacing rate, the
+pacing rate is set to the average of the two, and CWND is set to at least
+half the product of the peak rate and the smoothed RTT:
+
+~~~
+if (c4_state == initial and peak_rate > pacing_rate):
+    pacing_rate = (pacing_rate + peak_rate)/2
+    cwnd = max (cwnd, peak_rate * smoothed_rtt / 2)
+~~~
+
+Finally, during the initial phase, the pacing rate is limited
+to the product of the nominal rate and the coefficient `initial_alpha`,
+if that coefficient is lower than 2, see {{initial-growth}}.
+That limit takes precedence over the peak rate. It does not apply to CWND.
+
+The pacing rate is never set lower than the rate required to send 2 packets per
+nominal max RTT. Without that floor, the flow might not be able to send enough packets
+to recover after heavy ECN marking.
+
+~~~
+pacing_rate = max (pacing_rate, 2*MTU/nominal_max_rtt)
+~~~
+
 The "margin" coefficient accounts for errors on the
 estimate of the nominal max rtt, which could cause C4
 to be stuck operating at a too low data rate. It is only
@@ -377,8 +412,8 @@ The coefficient `alpha` for the different states is:
 
 state | alpha | comments
 ------|-------|----------
-Initial | 2 | See {{c4-initial}} for the setting of CWND
-Resuming | variable | pacing and CWND are set from remembered values
+Initial | 2 | See {{c4-initial}} for the setting of CWND, and {{initial-growth}} for the limit on the pacing rate
+Resuming | 1, then 5/4 | applied to the remembered values, see {{c4-resuming}}
 Recovery | 15/16, 7/8 or 3/4 | (see {{draining}})
 Cruising | 1 |
 Probing | 33/32 or 17/16 | see {{c4-probing}} for rules on choosing 33/32 or 17/16
@@ -402,21 +437,37 @@ When the flow is first initialized, it enters the Initial state,
 during which it does a first assessment of the
 "nominal rate" and "nominal max RTT".
 The coefficient `alpha_current` is set to 2. The
-"nominal rate" and "nominal max RTT" are initialized to zero,
-which will cause pacing rate to be set to a default
-initial value. The nominal max RTT will be set to the
-first assessed RTT value, but is not otherwise changed
-before the end of the initial phase.
+"nominal rate" is initialized to zero, which will cause the
+pacing rate to be set to a default initial value.
+The "nominal max RTT" is initialized to the current value of
+the smoothed RTT maintained by the transport. If no RTT has been
+measured yet, that will be the default initial RTT of the transport,
+for example 250 milliseconds. The nominal max RTT is then not changed
+before the end of the initial phase, even if the first RTT
+measurements are much lower.
+
+Starting with a large value is deliberate. The nominal max RTT is used to compute
+a lower bound of CWND. If it was set to the first measured RTT, that bound would
+be much lower on paths with high delay jitter, and C4 could exit the Initial state
+with an underestimated nominal rate.
 
 During the initial state, the nominal rate is updated
 after receiving acknowledgements, see {{nominal-rate}}.
-The pacing rate is set to the maximum of the nominal rate
-and a minimum of 1,048,576 bps (128 KB/s) to avoid starting
+The pacing rate is set as specified in {{set_pace}}, with
+a minimum of 1,048,576 bps (128 KB/s) to avoid starting
 at too low a rate.
-C4 will exit the Initial state and enter Recovery if the 
+When the nominal rate stops growing as fast as the pacing rate
+would allow, C4 progressively reduces the pacing rate, and
+exits the Initial state after about one RTT without growth,
+as specified in {{initial-growth}}.
+
+C4 will also exit the Initial state and enter Recovery if the 
 nominal rate does not increase for 3 consecutive eras,
 omitting the eras for which the transmission was
-"application limited".
+"application limited". The increase is evaluated by comparing
+the growth of the nominal rate during the era
+to the growth allowed by the lowest value of
+`initial_alpha` during the last RTT.
 
 During the initial state, C4 maintains an "initial_cwnd" variable,
 which is initialized to the value of CWND at the beginning of the
@@ -440,7 +491,8 @@ following conditions are true:
 
 1- If the signal is due to "delay" or "ECN", C4 will only exit the
    initial state if the `nominal_rate` did not increase
-   in the last 2 eras.
+   in the last 2 eras. For "ECN" signals, C4 also requires that the last
+   RTT sample exceeds the delay threshold.
 
 2- If the signal is due to "loss", C4 will only exit the
    initial state if more than 20 packets have been received.
@@ -452,23 +504,133 @@ assess the loss rate.
 
 On exiting the Initial state, C4 computes an estimate of the nominal
 max RTT as the quotient of the half the last CWND divided by the last
-nominal rate, and updates the "nominal max RTT" accordingly.
+nominal rate, and updates the "nominal max RTT" accordingly. That estimate
+would be too large if the application did not send enough data to use the CWND,
+because `initial_cwnd` grows even if it is not used. The nominal max RTT is thus capped to
+the larger of the smoothed RTT and the max RTT observed during the current era:
+
+~~~
+nominal_max_rtt = min ((initial_cwnd/2) / nominal_rate,
+                       max (smoothed_rtt, era_max_rtt))
+~~~
+
+C4 also sets the backlog fraction to the estimate obtained
+in {{initial-growth}}.
+
+### Pacing as a function of growth {#initial-growth}
+
+If the path has spare capacity, sending at twice the nominal
+rate causes the nominal rate to double after one RTT. If the path is
+saturated, the nominal rate does not grow, and the excess traffic
+builds queues or causes losses. C4 measures what happens between these two
+extremes by computing the "efficiency" of the push, i.e., the ratio between the
+growth of the nominal rate during the last RTT and the growth allowed by the pacing
+rate in force one RTT ago.
+
+C4 divides the Initial phase in "quarter-RTT intervals". An interval ends
+when receiving the first acknowledgement more than
+one fourth of the smoothed RTT after its beginning. At the end of each interval,
+C4 stores the nominal rate and the coefficient `initial_alpha`. It keeps the
+values stored at the end of the last five intervals, so that the
+oldest ones, `old_rate` and `old_alpha`, were in force
+about one RTT ago. The history is cleared and
+`initial_alpha` is set to 2 when entering the Initial state.
+
+After each acknowledgement, C4 updates `initial_alpha`:
+
+~~~
+if old_rate is not available:
+    # less than 1 RTT since entering initial
+    push = 0
+    efficiency = 1
+else:
+    push = old_alpha - 1
+    growth = max(0, nominal_rate - old_rate) / old_rate
+    efficiency = min(1, growth / push)
+
+if nominal_rate <= 1,048,576 bps:
+    initial_alpha = 2
+else:
+    initial_alpha = 9/8 + (2 - 9/8) * efficiency^2
+~~~
+
+The minimum value of 9/8 is large enough to discover that
+more capacity is available. If that happens, the efficiency
+increases, and `initial_alpha` quickly returns to 2.
+
+At the end of each interval, C4 updates two variables, both set to zero when
+entering the Initial state: `no_growth`, which measures the evidence
+that the push is not causing growth, as a number of intervals,
+and `initial_backlog`, which estimates the data that was pushed but
+not delivered, as a fraction of the RTT:
+
+~~~
+if the interval was not application limited:
+    no_growth = (no_growth + 1) * (1 - efficiency)
+    initial_backlog =
+        (initial_backlog + push/4) * (1 - efficiency)
+else:
+    no_growth = 0
+~~~
+
+The interval is considered "not application limited" if at least one
+acknowledgement received during the interval either increased the
+nominal rate, or showed that the number of bytes delivered since the acknowledged
+packet was sent was larger than the product of the nominal rate and the running min RTT.
+That condition must be evaluated for each interval. An evaluation per era would not
+be reliable for the intervals that end shortly after the beginning of an era.
+
+C4 exits the Initial state and enters Recovery if:
+
+~~~
+no_growth >= 3.5 and nominal_rate > 1,048,576 bps
+~~~
+
+The intervals during which the push is partially efficient count
+for less than one, and a fully efficient push
+resets `no_growth` to zero. The exit thus happens after about one RTT
+without any growth, or later if the nominal rate is still growing slowly.
+
+These computations only depend on the nominal rate. They do not
+use the RTT samples as a signal, because these samples would be affected
+by delay jitter. The RTT is only used to set the duration of the intervals.
 
 ### Reentering the initial state
 
 When reentering the initial state, C4 already has an estimate of the
-current nominal rate and nominal max RTT. CWND is set to the product of
+current nominal rate, and the transport has measured the smoothed RTT.
+The nominal max RTT is set to the smoothed RTT, and `initial_cwnd` is set to the product of
 nominal rate and nominal max RTT. The initial state then operates as
 specified in {{c4-initial}}.
 
-## Resuming state
+## Resuming state {#c4-resuming}
 
-The resuming state is entered if the application remembers the CWND and RTT
-of a previous connection between the same endpoints. The resuming state lasts for 2 eras,
-during which the CWND and pacing rate are pegged to the remembered values.
-The first of these eras can be extended if the connection is "application limited",
-to avoid exiting too early. After 2 eras, or if a congestion signal is received before
-that, C4 enters recovery.
+The resuming state is entered from the Initial state if the application remembers the CWND and RTT
+of a previous connection between the same endpoints. C4 computes two "seed" values:
+`seed_cwnd`, set to the remembered CWND, and `seed_rate`, set to the quotient of
+`seed_cwnd` by the smoothed RTT. The resuming state lasts for 2 eras:
+
+* during the first era, the CWND and pacing rate are set to `seed_cwnd` and `seed_rate`.
+  This era is extended if the connection is "application limited",
+  to avoid exiting too early.
+* during the second era, the CWND and pacing rate are set to 5/4th of these values, in order to
+  find out whether more capacity is available.
+
+After 2 eras, or if a congestion signal is received before
+that, C4 enters recovery. The packets sent during the second era are acknowledged during
+that recovery. When it completes, C4 compares the nominal rate to `seed_rate`:
+
+* if the nominal rate is larger than 19/16th of `seed_rate`, the seed was much too low.
+  C4 re-enters the Initial state.
+* else, if the nominal rate is at least 17/16th of `seed_rate`, the seed was a bit too low.
+  C4 enters the Pushing state.
+* else, C4 enters the Cruising state.
+
+If recovery was entered because of a congestion signal, the seed was probably too high. The packets sent
+at the seed rate were not all acknowledged when the signal was received,
+and the nominal rate underestimates the capacity of the path. The acknowledgements
+received during recovery measure the rate of the bottleneck. They are used to update the nominal
+rate, although a congestion was signalled.
 
 ## Recovery state {#c4-recovery}
 
@@ -483,10 +645,11 @@ in transit is lower than CWND to send new packets.
 The Recovery ends when the first packet sent during that state
 is acknowledged. That means that acknowledgement and congestion
 signals received during recovery are the consequence of packets
-sent before. C4 assumes that whatever corrective action is required
-by these events will be taken prior to entering recovery, and that
-events arriving during recovery are duplicate of the prior events
-and can be ignored.
+sent before. C4 assumes that the required reduction of the nominal rate
+was already applied when entering recovery. Events arriving during recovery do
+not cause further reductions. However, they indicate that queues are still building up. If a
+congestion event is received when the coefficient `alpha_current` is 15/16, C4
+sets it to 7/8 and restarts the recovery era. Losses of packets sent before entering recovery are ignored.
 
 Rate increases are detected if the previous state was Probing, 
 and if acknowledgements received during recovery
@@ -495,6 +658,9 @@ probing did not trigger any congestion event
 and if the data rate did increase.
 
 If a succesful probing was detected, C4 immediately enters the Pushing state.
+
+The transitions after a recovery that follows the Resuming state
+are specified in {{c4-resuming}}.
 
 C4 re-enters "Initial" at the end of the recovery period if 
 high jitter requires restarting the Initial phase (see
@@ -534,7 +700,8 @@ C4 will transition from Cruising state to Probing state
 after 2 eras.
 
 C4 will transition to Recovery before that if
-a congestion signal is received before transition to Probing.
+a loss or ECN congestion signal is received before transition to Probing.
+Delay signals are ignored in that state, see {{delay-signal}}.
 
 ## Probing state {#c4-probing}
 
@@ -586,46 +753,51 @@ in some condition also reducing the nominal max RTT. C4 monitors
 C4 monitors successive RTT measurements and compare them to
 a reference value, defined as the sum of the "nominal max rtt"
 and a "delay threshold". C4 monitors the arrival of packet losses
-computes a "smoothed error rate", and compares it to a
+and computes a loss rate, and compares it to a
 "loss threshold". When the path supports ECN, C4 monitors the
 arrival of ECN marks and computes a "smoothed CE rate",
-and compares it to a "CE threshold". These coefficients
-depend on the sensitivity coefficient defined in {{sensitivity}}.
+and compares it to a "CE threshold". The reduction of the nominal rate after
+a congestion event depends on the sensitivity coefficient defined in {{sensitivity}}.
 
 ## Variable Sensitivity {#sensitivity}
 
-The three congestion detection thresholds are
+The reduction of the nominal rate after a congestion event is
 function of the "sensitivity" coefficient,
 which increases with the nominal rate of the flow. Flows
 operating at a low data rate have a low sensitivity coefficient
-and reacts slower to congestion signals than flows operating
-at a higher rate. If multiple flows share the same bottleneck,
-the flows with higher data rate will detect congestion signals
-and back off faster than flow operating at lower rate. This will
+and back off less than flows operating
+at a higher rate. If multiple flows share the same bottleneck and
+receive the same congestion signals,
+the flows with higher data rate will give back a larger fraction of their rate. This will
 drive these flows towards sharing the available resource evenly.
 
-The sensitivity coefficient varies from 0 to 1, according to
-a simple curve:
-
-* set sensitivity to 0 if data rate is lower than 50000 B/s
-* linear interpolation between 0 and 0.92 for values
-  between 50,000 and 1,000,000 B/s.
-* linear interpolation between 0.92 and 1 for values
-  between 1,000,000 and 10,000,000 B/s.
-* set sensitivity to 1 if data rate is higher than
-  10,000,000 B/s
-
-The sensitivity index is then used to set the value of delay and
-loss and CE thresholds.
-
-## Detecting Excessive Delays
-
-The delay threshold is function of the nominal max RTT and the
-sensitivity coefficient:
+The sensitivity coefficient varies from 0 to 1, as a function of the logarithm of
+the nominal rate:
 
 ~~~
-    delay_fraction = 1/16 + (1 - sensitivity)*3/16
-    delay_threshold = min(25ms, delay_fraction*nominal_max_rtt)
+rate_min = 64,000 B/s        # 512 kbps
+rate_max = 12,500,000 B/s    # 100 Mbps
+
+if nominal_rate <= rate_min:
+    sensitivity = 0
+else if nominal_rate >= rate_max:
+    sensitivity = 1
+else:
+    sensitivity = log(nominal_rate/rate_min) / log(rate_max/rate_min)
+~~~
+
+The logarithm does not need to be very precise. Implementations
+can for example use a linear interpolation between powers of 2.
+
+The sensitivity coefficient does not affect the detection of congestion:
+the delay, loss and CE thresholds are the same for all flows. It is used in {{rate-reduction}}.
+
+## Detecting Excessive Delays {#delay-signal}
+
+The delay threshold is function of the nominal max RTT:
+
+~~~
+    delay_threshold = min(25ms, nominal_max_rtt/16)
 ~~~
 
 A delay congestion signal is detected if:
@@ -634,27 +806,36 @@ A delay congestion signal is detected if:
     rtt_sample > nominal_max_rtt + delay_threshold
 ~~~
 
+Delay signals are only considered in the states in which C4 sends faster than the nominal rate:
+Probing, Pushing and Resuming, as well as Initial under the conditions specified in {{c4-initial}}.
+They are ignored in the Cruising and Recovery states.
+
+An RTT larger than the nominal max RTT can be caused by delay jitter or by queues. If C4 is not sending
+faster than the nominal rate, it is probably not the cause of the increase. The larger RTT is then used to
+update the nominal max RTT, as specified in {{nominal-max-rtt}}. If C4 is sending faster than the nominal rate, it
+may be building a queue. The larger RTT is then treated as a congestion signal, and is not used to update
+the nominal max RTT.
+
 ## Detecting Excessive Losses
 
-C4 maintains an average loss rate, updated for every packet
-as:
+C4 computes a loss rate over a window composed of the current era and the previous era:
 
 ~~~
-    if packet_is_lost:
-        loss = 1
-    else:
-        loss = 0
-    smoothed_loss_rate = (loss + 15*smoothed_loss_rate)/16
+nb_lost = number of packets sent in these two eras and declared lost
+nb_sent = number of packets sent in these two eras
+loss_rate = nb_lost / max(nb_sent, 64)
 ~~~
 
-The loss threshold is computed as:
+The loss rate is evaluated each time a packet is declared lost. Losses of packets sent before the
+beginning of the window are ignored. The minimum value of 64
+ensures that the loss of a single packet is never treated as
+a congestion signal.
 
-~~~
-    loss_threshold = 0.02 + 0.50 * (1-sensitivity);
-~~~
-
-A loss is detected if the smoothed loss rate is larger than the threshold.
+A loss signal is detected if the loss rate is larger than 2%.
 In that case, the coefficient `beta` is set to 1/4.
+
+The window is cleared when entering the Initial state and when exiting the Recovery state, so that
+losses caused by a previous sending rate are not counted against the new one.
 
 ### Do not react to Probe Time Out {#no-pto}
 
@@ -671,32 +852,33 @@ only react to those losses that are detected by gaps in acknowledgements.
 The way we handle ECN signals is designed to be compatible with L4S {{RFC9331}}.
 When the path supports ECN marking, C4 monitors the arrival of ECN/CE and
 ECN/ECT(1) marks by computing the ratio `ecn_alpha`. Congestion is detected
-when that ratio exceeds `ecn_threshold`, which varies depending on the
-sensitivity coefficient:
-
-~~~
-ecn_threshold = (2-sensitivity)*3/32
-~~~
+when that ratio exceeds `ecn_threshold`, which is set to 3/32.
 
 The ratio `ecn_alpha` is
-updated each time an acknowledgement is received, as follow:
+updated when at least 16 new ECN/CE or ECN/ECT(1) marks have been reported since
+the last update. Flows sending at a low rate may receive acknowledgements that only cover
+one or two packets, and without that minimum a single mark would have too much weight.
+The ratio is updated as follow:
 
 ~~~
 delta_ce = increase in the reported CE marks
 delta_ect1 = increase in the reported ECT(1) marks
-frac = delta_ce / (delta_ce + delta_ect1)
 
-if frac >= 0.5:
-    ecn_alpha = frac
-else:
-    ecn_alpha += (frac - ecn_alpha)/16
+if delta_ce + delta_ect1 >= 16:
+    frac = delta_ce / (delta_ce + delta_ect1)
 
-if ecn_alpha > ecn_threshold:
-    report congestion
+    if frac >= 0.5 and frac > ecn_alpha:
+        ecn_alpha = frac
+    else:
+        ecn_alpha += (frac - ecn_alpha)/16
+
+    if delta_ce > 0 and ecn_alpha > ecn_threshold:
+        report congestion
 ~~~
 
 Congestion detection causes C4 to enter recovery. The
-ration `ecn_alpha` is set to zero on exit of recovery.
+ratio `ecn_alpha` is set to zero when entering the Initial state and on exit of recovery,
+and the marks received before that are forgotten.
 
 ## Applying congestion signals
 
@@ -704,15 +886,16 @@ On congestion signal, if C4 was not in recovery state, it
 will enter recovery.
 
 As stated in {{c4-initial}} and {{c4-pushing}}, detecting
-a congestion in the Initial or Pushing state does not cause
+a congestion in the Initial, Probing or Pushing state does not cause
 a change in the `nominal_rate` or `nominal_max_RTT`, because
 the pacing rate in these states is larger than the
-`nominal_rate`. Rate reduction only happens if recovery
-was entered from the Cruising state
+`nominal_rate`. The same is true during the second era of the Resuming state.
+Rate reduction only happens if recovery
+was entered from the Cruising state, or during the first era of the Resuming state.
 
 ### Rate Reduction on Congestion {#rate-reduction}
 
-On entering recovery from the cruising state, C4 reduces the
+On entering recovery from one of these states, C4 reduces the
 `nominal_rate` by the factor "beta"
 corresponding to the congestion signal:
 
@@ -741,6 +924,21 @@ to the difference between `ecn_alpha` and `ecn_threshold`, capped to `1/4`:
     beta = min(1/4, (ecn_alpha - ecn_threshold)/ ecn_threshold)
 ~~~
 
+In all cases, `beta` is then scaled as a function of the sensitivity
+(see {{sensitivity}}) before being applied. The fastest flows use the full value, and the slowest
+flows half of it:
+
+~~~
+    beta = beta * (1 + sensitivity)/2
+~~~
+
+If the signal was caused by packet losses, the nominal max RTT is reduced
+by the same factor:
+
+~~~
+    nominal_max_rtt = (1-beta)*nominal_max_rtt
+~~~
+
 ### Reaction to persistent congestion {#persistent-congestion}
 
 C4 makes a distinction between intermittent congestion, which is handled
@@ -764,6 +962,25 @@ check if at least one rate measurement has been received since the end
 of the previous recovery period, i.e, if the "recent maximum rate" is larger
 than 0. If so, C4 will reset
 the "nominal rate" to the "recent maximum rate".
+
+### Persistent congestion declared by the transport {#transport-persistent-congestion}
+
+The QUIC transport declares "persistent congestion" when all packets
+sent during a long interval are lost, see {{Section 7.6 of RFC9002}}. This typically happens when the path
+was interrupted. The nominal rate may still be valid after the interruption, but it
+needs to be verified. The interruption also
+lasted long enough to drain the queues created by C4.
+
+If the nominal rate is known, C4 clears the backlog, the loss window and the ECN state, and
+enters the Resuming state (see {{c4-resuming}}) with the seed values:
+
+~~~
+seed_rate = nominal_rate
+seed_cwnd = nominal_rate * nominal_max_rtt
+~~~
+
+If persistent congestion is declared during the Initial state, the nominal max RTT is first set to
+the smoothed RTT, because its initial value may be much larger than the actual RTT.
 
 ## Trimming an overestimated nominal rate {#trimming}
 
@@ -792,8 +1009,9 @@ delay product. This can happen during an Initial phase, during a Pushing phase,
 or if the path RTT is reduced. C4 manages these events using two variables,
 the "backlog" fraction and the "draining needed" flag.
 
-The backlog fraction is initialized to zero. It is set to 1 (100%) upon exit of the
-Initial phase, and incremented by 0.25 (25%) upon exit of the Pushing phase.
+The backlog fraction is initialized to zero. Upon exit of the Initial phase, it
+is set to the value of `initial_backlog` (see {{initial-growth}}), capped to 1 (100%).
+It is incremented by 0.25 (25%) upon exit of the Pushing phase.
 The "draining needed" flag is set if the RTT is reduced.
 
 Upon entering the recovery phase, the coefficient "alpha" is set
@@ -805,6 +1023,19 @@ to:
 
 Upon exiting the recovery phase, the backlog fraction is reduced by
 (1 - alpha), or set to zero if the backlog is less than (1 - alpha).
+
+# Path changes {#path-changes}
+
+When the connection moves to a new path, the nominal rate and the nominal max RTT
+of the old path are not valid anymore. C4 resets its state, and enters the Initial
+state with the default CWND.
+
+In some cases, the transport discovers later that the change was spurious, for example if it was
+caused by a few packets received from an unexpected address, and the connection moves back
+to the previous path. C4 thus remembers the nominal rate, nominal max RTT, running min RTT
+and recent maximum rate that were in use before the reset. If the change was
+spurious and C4 was not in the Initial state before the reset, these values are restored and C4 enters the
+Cruising state. If it was in the Initial state, C4 restarts that state with the CWND in use before the reset.
 
 # Implementation considerations
 
@@ -853,6 +1084,12 @@ had success with a simple fix: increase the pacing rate 3/64th in
 improved performance in low-latency environment, in particular
 loopback interfaces.
 
+This fix has a side effect. Since the pacing rate in "cruising" state is
+then slightly higher than the nominal rate, implementations may also consider
+delay signals in that state, although they are otherwise
+ignored when cruising (see {{delay-signal}}). Our implementation
+does that, starting with the second cruising era.
+
 ## Nominal max RTT on low latency links
 
 When doing tests on low latency links, we observed on some systems
@@ -887,6 +1124,32 @@ TODO acknowledge.
 {:numbered="false"}
 
 This section should be deleted before publication as an RFC
+
+## Changes since draft-huitema-ccwg-c4-spec-05
+{:numbered="false"}
+
+* during the Initial phase, set the pacing rate as a function of the growth
+  of the nominal rate, and exit after about one RTT without growth, see {{initial-growth}}
+* set the backlog after the Initial phase to an estimate of the data pushed but
+  not delivered, instead of one full RTT
+* on exit of the Initial phase, do not set the nominal max RTT to a value larger than
+  the measured RTT, which could happen if the connection was application limited
+* compute the sensitivity from the logarithm of the nominal rate, and use it to scale the rate
+  reduction instead of the detection thresholds, see {{sensitivity}} and {{rate-reduction}}
+* use fixed thresholds for delay (1/16th of nominal max RTT), loss (2%) and ECN (3/32)
+* specify that delay signals are ignored in the Cruising and Recovery states, as
+  already done in the implementation, see {{delay-signal}}
+* compute the loss rate over two eras instead of averaging it for each packet
+* require at least 16 ECN marks before updating `ecn_alpha`
+* during the second era of the Resuming state, send at 5/4th of the remembered rate, and use
+  the growth of the rate to select the next state, see {{c4-resuming}}
+* enter the Resuming state if the transport declares persistent congestion
+* set a floor of 2 packets per RTT for the pacing rate
+* specify the reset after path changes, and the recovery from spurious changes, see {{path-changes}}
+* align the text with the implementation: congestion events received during recovery, initial value of the nominal max RTT,
+  and use of the peak rate during the Initial phase
+* fix a typo in the pseudocode for updating the nominal rate: the comparison was
+  reversed (the implementation was correct)
 
 ## Changes since draft-huitema-ccwg-c4-spec-04
 {:numbered="false"}

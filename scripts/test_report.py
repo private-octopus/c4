@@ -40,12 +40,12 @@ algo_dict = {
 # groups of tests
 
 test_groups = [
-    [ "network events", ["alone", "alone_200", "alone_1_5M", "alone_512k", "low_and_up", "drop_and_back", "blackhole", "short_long", "satellite", "satellite_loss"], "time", "Reaction to network events" ],
-    [ "compete", [ "vs_bbr", "vs_c4", "vs_cubic", "after_c4", "before_c4", "vs_c4_lg", "vs_c4_lg2", "vs_bbr_lg", "vs_bbr_lg2", "vs_cubic_lg", "vs_cubic_lg2"], "time", "Competition" ],
+    [ "network events", ["alone", "alone_200", "alone_1_5M", "alone_512k", "low_and_up", "staircase", "up_long_rtt", "false_up", "drop_and_back", "blackhole", "short_long", "satellite", "satellite_loss"], "time", "Reaction to network events" ],
+    [ "compete", [ "vs_bbr", "vs_c4", "vs_cubic", "after_c4", "before_c4", "vs_c4_lg", "vs_c4_lg2", "vs_bbr_lg", "vs_bbr_lg2", "vs_cubic_lg", "vs_cubic_lg2", "cubic_leaves"], "time", "Competition" ],
     [ "buffer bloat", [ "bbloat", "bbloat_c4", "bbloat_bbr", "bbloat_cubic" ], "time", "Buffer bloat" ],
     [ "wifi", [ "wifi_bad", "wifi_fade", "wifi_suspension", "wifi_bad_bbr", "wifi_bad_c4", "wifi_bad_cubic" ], "time", "Wi-Fi"],
     [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr" ], "time", "ECN" ],
-    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss" ], "media", "Media" ],
+    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls" ], "media", "Media" ],
 ]
 
 

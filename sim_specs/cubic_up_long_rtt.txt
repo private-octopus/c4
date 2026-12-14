@@ -1,0 +1,11 @@
+main_cc_algo: cubic
+main_start_time: 0
+main_scenario_text: =b1:*1:397:40000000;
+nb_connections: 1
+main_target_time: 20500000
+data_rate_in_gbps: 0.01
+latency: 150000
+queue_delay_max: 300000
+icid: 1067cb00
+qlog_dir: cclog
+link_scenario: 5000000:U0.01:D0.01:L150000:Q300000;600000000:U0.03:D0.03:L150000:Q300000

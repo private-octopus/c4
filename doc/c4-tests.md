@@ -182,6 +182,9 @@ when it is the sole user of a link. The list of test includes:
 * a 200Mbps connection,
 * a geostationary satellite connection, with and without packet losses,
 * a sudden increase in path capacity, i.e. "low and up"
+* a series of increases in path capacity, i.e. a "staircase"
+* a sudden increase in path capacity on a path with a long RTT, i.e. "up long RTT"
+* a series of short increases in path capacity that do not last, i.e. "false up"
 * a sudden decrese in path capacity followed by a return to normal, i.e. "drop and back"
 * a sudden drop to 0 of path capacity for 2 seconds, i.e. a "black hole"
 * a sudden increase in path latency, from "short" to "long"
@@ -239,6 +242,54 @@ the simulated bandwidth is set at 5 Mbps. It increases to
 The goal of the test is to verify that C4 promptly
 discovers the increase in bandwidth, and
 increases the transmission rate.
+
+### Staircase (staircase)
+
+The "staircase" scenario simulates a series of increases in the
+capacity of the path, during a 45MB download. At the beginning of the simulation,
+the simulated bandwidth is set at 10 Mbps. It increases by about 30%
+every 2 seconds, until it reaches 82 Mbps after 16 seconds.
+The RTT remains constant at 80ms, and the bottleneck
+buffer can hold 80ms of traffic.
+
+The goal of the test is to verify that C4 can follow repeated
+increases in bandwidth. Each increase is only slightly larger than
+the 25% increase in pacing rate used when pushing, so the test
+exercises the transitions between the cruising, pushing
+and initial states. The results should be assessed by looking at the
+packet loss rate as well as the completion time, because reacting too strongly
+to the increases causes packet losses.
+
+### Up with a long RTT (up_long_rtt)
+
+The "up long RTT" scenario simulates a sudden increase in the
+capacity of a path with a long RTT, during a 40MB download.
+At the beginning of the simulation,
+the simulated bandwidth is set at 10 Mbps. It increases to
+30 Mbps after 5 seconds. The RTT remains constant at
+300ms, and the bottleneck buffer can hold 300ms of traffic.
+
+The goal of the test is to verify that C4 discovers the increase
+in a reasonable time, even if the RTT is long and each
+era takes more time. An algorithm that waits several RTTs before
+reacting, or grows slowly, will take much longer to
+complete the download.
+
+### False up (false_up)
+
+The "false up" scenario simulates a series of increases in the
+capacity of the path that do not last, during a 20MB download. The simulated
+bandwidth is set at 20 Mbps, but increases to 40 Mbps for
+300ms every 1.5 seconds. After six such increases, it remains
+at 20 Mbps. The RTT remains constant at
+80ms, and the bottleneck buffer can hold 80ms of traffic.
+
+The goal of the test is to verify the behavior of C4 when
+it discovers an increase in bandwidth and that increase
+disappears a few RTTs later. The other scenarios favor
+algorithms that increase their sending rate quickly. This one
+shows the cost of doing so: the sending rate is too high when the
+bandwidth returns to normal, which causes queues and packet losses.
 
 ### Drop and back
 
@@ -428,6 +479,23 @@ tries to download 15MB, the main connection downloads 10MB.
 There are three variants of that test, depending on the background
 connection algorithm: C4 (vs_c4_lg2), Cubic (vs_cubic_lg2) or BBR
 (vs_bbr_lg2).
+
+### Background Cubic connection leaves (cubic_leaves)
+
+The "Cubic leaves" test simulates a main connection starting at the
+same time as a background Cubic connection. The path has a 20Mbps data rate
+and 80ms RTT. The background connection
+tries to download 8MB, the main connection downloads 30MB. The main
+connection is alone on the path after the background connection completes
+its download.
+
+The goal of the test is to verify that the main connection promptly uses the
+capacity that becomes available when the background connection completes,
+which differs from an increase in the capacity of the path
+because the bottleneck buffer is initially filled by the background connection.
+We only test with a background connection using Cubic, because Cubic is widely
+deployed, and because the results of Cubic and BBR do not
+change with each version of C4.
 
 
 ## Handling of High Jitter Environments {#c4-wifi}
@@ -665,6 +733,94 @@ which C4 computes the loss rate, above the 2% threshold. The test verifies
 that the reaction to these losses does not delay the audio frames too much.
 Datagrams are not repeated, so the latency is measured on the frames that
 are received.
+
+### Media with packet losses (media_loss)
+
+The "media loss" test simulates audio and video over a 20Mbps connection with
+a 40ms RTT. As in the "audio loss" test, two packets are dropped in a row after every 198
+packets delivered, for a packet loss rate of about 1% in each direction. The
+test lasts for 30 video groups of frames, i.e. 30 seconds. The losses are not caused by
+congestion, and the test verifies that they do not degrade the media performance too much.
+
+### Application limited media tests {#app-limited}
+
+The media tests described above do not include long pauses or large changes of the
+media rate. In practice, real-time applications are often "application limited":
+they send much less than the path capacity, stop sending video for some
+time, or suddenly send much more. During the limited periods
+the congestion control algorithm cannot measure the path capacity,
+and what it remembers may be out of date when the application needs it.
+The next tests verify the behavior of C4 in these conditions.
+
+#### Capacity drop during a video pause (media_pause_drop)
+
+The "media pause drop" test simulates a 40 seconds call over a path with a
+40ms RTT. The call includes audio and video for the first 10 seconds,
+only audio for the next 19 seconds, and then audio and video again for 10 seconds.
+The data rate of the path is set to 20Mbps, and drops to 6Mbps after 20 seconds,
+when only audio is sent.
+
+The goal is to verify that the video restarts properly although the
+capacity measured before the pause is not available anymore.
+
+#### Addition of a video layer (layer_up)
+
+The "layer up" test simulates a 20 seconds call over a 20Mbps connection
+with a 40ms RTT. During the first 10 seconds, the call includes audio and a low
+definition video that uses about 0.4Mbps. It then switches to a high
+definition video that uses about 6Mbps and starts with a 125000 bytes I-Frame.
+
+The goal is to verify that the application can send more
+data without excessive delays, although it did not use much of the path capacity before.
+
+#### Audio with a very low data rate (audio_squeeze)
+
+The "audio squeeze" test simulates an audio stream, sending an 80 bytes datagram
+every 20ms for 30 seconds over a 1Mbps connection with a 50ms RTT.
+After 10 seconds, the data rate of the path drops to 30kbps
+for 10 seconds, and then returns to 1Mbps. The audio stream requires 32kbps
+before counting the packet headers, so it does not
+fit in the path capacity during these 10 seconds. Some packets will be lost.
+
+The goal is to verify that the delays remain bounded when the path capacity is too low,
+and that the audio returns to normal after that. The latency is measured on the
+frames that are received.
+
+#### Video starting over bad Wi-Fi (audio_video_wb)
+
+The "audio video over bad Wi-Fi" test uses the same path characteristics
+as the "bad Wi-Fi" media test: 20Mbps, base RTT of 2ms, and an
+average Wi-Fi jitter of 7ms. The connection carries audio for 40 seconds. Video
+starts after 29 seconds, and lasts for 10 seconds. The limits
+on delays apply to the audio and the compressed video, not to the less compressed video.
+
+The goal is to verify that the video can start without excessive delays after a long period
+during which the connection only sent audio and experienced jitter.
+
+#### Video starting in competition with Cubic (audio_video_cubic)
+
+The "audio video versus Cubic" test simulates a 40 seconds call over
+a 20Mbps connection with a 40ms RTT. The connection carries audio for 40 seconds.
+A background Cubic connection starts a 100MB download after 20 seconds, and continues until
+the end of the test. Video starts after 29 seconds, when the Cubic connection is using
+all the available capacity, and lasts for 10 seconds.
+
+The goal is to verify that the connection obtains enough capacity
+for the video, about 3Mbps, when starting from the low data rate of audio in
+competition with Cubic. The delays include the queues built by Cubic, up to 100ms.
+
+#### Four simultaneous calls (four_calls)
+
+The "four calls" test simulates four media connections sharing a 15Mbps path with a
+40ms RTT. All connections use the same congestion control algorithm. The first
+one starts immediately, the three others after 2 seconds. Each call includes
+audio and video for 20 seconds. The four calls
+require on average about 13Mbps, most of the path capacity, and the I-Frames cause
+temporary congestion. The delays are measured on the first connection. The limits on delays
+apply to the audio and the compressed video, not to the less compressed video.
+
+The goal is to verify that application limited connections can
+share a path without causing excessive delays.
 
 # Simulation results {#results}
 

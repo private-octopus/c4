@@ -224,6 +224,8 @@ C4 maintains a set of variables tracking the evolution of the flow:
 - number of eras without increase (see {{c4-initial}}),
 - the pacing coefficient, the history of growth and the evidence of "no growth"
   used during the Initial state (see {{initial-growth}}),
+- the nominal rate before the push, the evidence of "no growth" and the total amount of data
+  pushed, used during the Pushing state (see {{c4-pushing}}),
 - the number of successive congestion events and the recent maximum rate,
   used to detect and manage persistent congestion (see {{persistent-congestion}}),
 - the estimate of the backlog, as a fraction between 0 and 1 (see {{draining}}).
@@ -266,9 +268,9 @@ The state machine for C4 has the following states:
   a "cruising" state. It remains in that state for
   at least one roundtrip, until the first packet sent
   in "recovery" is acknowledged. Once that happens,
-  the connection goes back
-  to "startup" if the last 3 pushing attemps have resulted
-  in increases of "nominal rate", or enters "cruising"
+  the connection enters "pushing" if the previous probe or push resulted
+  in an increase of "nominal rate", goes back to "startup" after
+  several successive increases, or enters "cruising"
   otherwise.
 * "cruising": the connection is sending using the
   "nominal_rate" and "nominal_max_rtt" value. If congestion is detected,
@@ -287,10 +289,12 @@ The state machine for C4 has the following states:
   the connection moves to the "pushing" state.
 * "pushing": the connection is using a rate and CWND 25%
   larger than "nominal_rate" and "nominal_CWND".
-  It remains in that state for at least one round trip,
-  and until the measured rate stops growing. If the
-  pushing lasts more than 3 RTT, C4 re-enters the
-  initial state.
+  It remains in that state for two eras. During the second era,
+  it slows down if the measured rate does not grow as expected, and moves to
+  "recovery" early if the rate does not grow at all. At the
+  end of the second era, C4 re-enters the
+  initial state if the push was successful, and
+  moves to "recovery" otherwise.
 
 These transitions are summarized in the following state
 diagram.
@@ -417,7 +421,7 @@ Resuming | 1, then 5/4 | applied to the remembered values, see {{c4-resuming}}
 Recovery | 15/16, 7/8 or 3/4 | (see {{draining}})
 Cruising | 1 |
 Probing | 33/32 or 17/16 | see {{c4-probing}} for rules on choosing 33/32 or 17/16
-Pushing | 5/4 |
+Pushing | 5/4, then between 17/16 and 5/4 | see {{c4-pushing}} for the variations during the second era
 
 Setting the pacing quantum is a tradeoff between two requirements.
 Using a large quantum enables applications to send large batches of
@@ -534,7 +538,8 @@ C4 stores the nominal rate and the coefficient `initial_alpha`. It keeps the
 values stored at the end of the last five intervals, so that the
 oldest ones, `old_rate` and `old_alpha`, were in force
 about one RTT ago. The history is cleared and
-`initial_alpha` is set to 2 when entering the Initial state.
+`initial_alpha` is set to 2 when entering the Initial state, except when
+entering it from the Pushing state, see {{initial-after-push}}.
 
 After each acknowledgement, C4 updates `initial_alpha`:
 
@@ -603,6 +608,30 @@ The nominal max RTT is set to the smoothed RTT, and `initial_cwnd` is set to the
 nominal rate and nominal max RTT. The initial state then operates as
 specified in {{c4-initial}}.
 
+### Entering the initial state after a successful push {#initial-after-push}
+
+If a push was successful, the path probably has more spare capacity, but C4 does not know how much. If
+it immediately doubled the pacing rate, it would cause large queues or
+many packet losses when the capacity is only slightly larger than the new nominal rate.
+When entering the Initial state from the Pushing state, C4 thus increases the pacing rate progressively:
+
+* the history of nominal rates and coefficients is not cleared. C4 keeps the values
+  stored during the push (see {{c4-pushing}}), so the growth can be evaluated immediately,
+* `initial_alpha` is set to 5/4,
+* until the end of that Initial phase, after computing `initial_alpha` as specified in {{initial-growth}},
+  C4 limits the push to twice the value in force about one RTT ago:
+
+~~~
+initial_alpha = min(initial_alpha, 1 + 2*(old_alpha - 1))
+~~~
+
+If the nominal rate keeps growing as fast as allowed, the pacing rate increases from 125%
+to 150% of the nominal rate after one RTT, and to 200% after two RTTs. If the growth slows down,
+the efficiency decreases and C4 slows down or exits as in any other Initial phase. The limit remains in
+place until the end of the phase. If it was removed once
+`initial_alpha` reaches 2, the pacing rate could jump from 9/8 to 2 times
+the nominal rate after a temporary slow down.
+
 ## Resuming state {#c4-resuming}
 
 The resuming state is entered from the Initial state if the application remembers the CWND and RTT
@@ -658,6 +687,13 @@ probing did not trigger any congestion event
 and if the data rate did increase.
 
 If a succesful probing was detected, C4 immediately enters the Pushing state.
+
+The growth is also evaluated if the previous state was Pushing. The packets sent at the end of the push
+are acknowledged during recovery, and the nominal rate may still increase. If at the end of recovery
+the nominal rate is at least 17/16th of its value before the push, there may be more
+capacity available, even if the push was not efficient enough to move to the Initial state. C4 then
+enters the Pushing state again. If that second push results in the same increase, C4 re-enters
+the Initial state.
 
 The transitions after a recovery that follows the Resuming state
 are specified in {{c4-resuming}}.
@@ -719,26 +755,79 @@ signal is received before that.
 ## Pushing state {#c4-pushing}
 
 The pushing state is entered from the Recovery state if a previous
-probing was successful, as stated in {{c4-recovery}}. 
+probing or pushing was successful, as stated in {{c4-recovery}}. 
 
-The coefficient `alpha-current` is set to 5/4.
+The coefficient `alpha_current` is set to 5/4, and C4 remembers
+the current value of the nominal rate as `rate_before_push`.
 
-The pushing phase lasts for at least two eras. During the first
-era, measurements correspond to data sent during the recovery
-phase, which are unlikely to result in detection of rate increases.
-After that first phase, C4 assesses whether the new "nominal rate"
-has increased sufficiently druing the previous RTT. If it has, C4
-will continue in the pushing phase. If it has not, the flow will
-transition to recovery.
+The pushing phase lasts for two eras, unless C4 finds out before that
+that the push is not effective. During the first
+era, acknowledgements correspond to packets sent during the recovery
+phase, which cannot show a rate increase. C4 does not draw any conclusion from them,
+and keeps sending at 5/4th of the nominal rate.
 
-We define "increased sufficiently" as reaching at least 19/16th of the
-nominal rate at the beginning of the era.
+The acknowledgements received during the second era correspond to packets
+sent during the push. The nominal rate is measured over about one RTT, so the effect of
+the push appears progressively: the growth expected from the push increases from zero at the beginning of
+the second era to 1/4 one RTT later. After each
+acknowledgement, C4 computes the "efficiency" of the push as the ratio between the growth observed and
+the growth expected at that time:
+
+~~~
+ramp = min(1, (current_time - second_era_start) / smoothed_rtt)
+growth = max(0, nominal_rate - rate_before_push) / rate_before_push
+if ramp == 0:
+    efficiency = 1
+else:
+    efficiency = min(1, growth / (ramp/4))
+~~~
+
+As in the Initial state, C4 divides the second era in quarter-RTT intervals. At the end of each interval,
+it stores the nominal rate and the coefficient `alpha_current` in the history
+described in {{initial-growth}}, and updates three variables: `alpha_current`;
+`push_no_growth`, which measures the evidence that
+the push is not causing growth; and `push_total`, which measures the amount of data
+sent above the nominal rate since the beginning of the push, as a fraction of the data sent in one RTT. At the beginning of the second era,
+`push_no_growth` is set to 0, `push_total` is set to 1/4, the amount pushed during the first era,
+and all the entries in the history are set to the current nominal rate and a coefficient of 5/4.
+
+~~~
+push_total = push_total + (alpha_current - 1)/4
+if the interval was not application limited:
+    push_no_growth = (push_no_growth + 1) * (1 - efficiency)
+    alpha_current = 17/16 + (5/4 - 17/16) * efficiency^2
+else:
+    push_no_growth = 0
+~~~
+
+The evaluation of "application limited" for an interval is specified in {{initial-growth}}.
+
+C4 exits the Pushing state in three cases:
+
+* if the second era ends and the efficiency is at least 3/4, the push was successful.
+  C4 enters the Initial state, as specified in {{initial-after-push}}.
+* if the second era ends and the efficiency is lower than 3/4, C4 enters Recovery.
+* if `push_no_growth` reaches 3/2, C4 enters Recovery
+  without waiting for the end of the second era. If the nominal rate does not grow at all,
+  that happens after two intervals, i.e., about half an RTT.
+
+When entering Recovery in the last two cases, C4 adds to the backlog (see {{draining}}) the part
+of the push that was not delivered:
+
+~~~
+backlog = backlog + (1 - efficiency) * push_total
+~~~
+
+Pushing for two eras gives C4 the time to find out whether more capacity is available. Slowing down
+as soon as the growth is lower than expected limits the queues created when there is none, or when that
+capacity is used by competing connections.
 
 C4 also exits the pushing state if a congestion
 signal is received. In an exception to
 standard congestion processing, the reduction in `nominal_rate` and
 `nominal_max_RTT` are not applied if the congestion signal
-is tied to a packet sent during the Pushing state. 
+is tied to a packet sent during the Pushing state.
+The push is not added to the backlog in that case.
 
 # Handling of congestion signals {#congestion-response}
 
@@ -1011,7 +1100,8 @@ the "backlog" fraction and the "draining needed" flag.
 
 The backlog fraction is initialized to zero. Upon exit of the Initial phase, it
 is set to the value of `initial_backlog` (see {{initial-growth}}), capped to 1 (100%).
-It is incremented by 0.25 (25%) upon exit of the Pushing phase.
+If C4 enters Recovery after the Pushing phase without a congestion signal, the backlog fraction is incremented by the part
+of the push that was not delivered, see {{c4-pushing}}.
 The "draining needed" flag is set if the RTT is reduced.
 
 Upon entering the recovery phase, the coefficient "alpha" is set
@@ -1084,12 +1174,6 @@ had success with a simple fix: increase the pacing rate 3/64th in
 improved performance in low-latency environment, in particular
 loopback interfaces.
 
-This fix has a side effect. Since the pacing rate in "cruising" state is
-then slightly higher than the nominal rate, implementations may also consider
-delay signals in that state, although they are otherwise
-ignored when cruising (see {{delay-signal}}). Our implementation
-does that, starting with the second cruising era.
-
 ## Nominal max RTT on low latency links
 
 When doing tests on low latency links, we observed on some systems
@@ -1136,6 +1220,11 @@ This section should be deleted before publication as an RFC
   the measured RTT, which could happen if the connection was application limited
 * compute the sensitivity from the logarithm of the nominal rate, and use it to scale the rate
   reduction instead of the detection thresholds, see {{sensitivity}} and {{rate-reduction}}
+* push for two eras, evaluate the growth four times per RTT during the second era, slow down or stop pushing
+  if the rate does not grow, and set the backlog after the push to an estimate of the data pushed but not delivered,
+  see {{c4-pushing}}
+* after a successful push, enter the Initial state and increase the pacing rate progressively, see {{initial-after-push}}
+* specify that C4 can push again after the recovery that follows a push, as already done in the implementation, see {{c4-recovery}}
 * use fixed thresholds for delay (1/16th of nominal max RTT), loss (2%) and ECN (3/32)
 * specify that delay signals are ignored in the Cruising and Recovery states, as
   already done in the implementation, see {{delay-signal}}

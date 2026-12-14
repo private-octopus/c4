@@ -1591,7 +1591,8 @@ instead of maintaing just one flag, maintain an estimate of the backlog.
 The estimate of the backlog is set to 1 full RTT of data after the Initial phase,
 because during that phase the pacing rate is twice the nominal rate. It is set to
 a quarter of the RTT of data after the pushing phase, because during that phase
-the pacing rate is 5/4 of the nominal rate.
+the pacing rate is 5/4 of the nominal rate. (The estimate after the
+Initial phase was later refined, see {{initial-losses}}.)
 
 Upon entering recovery, the pacing rate is set as a function of the backlog:
 
@@ -1694,6 +1695,123 @@ The "max of two" option provides performance roughly on par with the "middle"
 scenario, generally with lower measured RTT. It does provide significantly
 better performance in the ECN scenario, and slghtly more fair results
 in competition scenarios. We adopted it in the specification.
+
+## Reducing losses in the Initial phase {#initial-losses}
+
+When we added the measurement of packet losses to our test reports, we found that
+C4 was causing a lot of losses during the Initial phase, up to 18% of packets in a short
+connection at 200 Mbps. C4 was sending at twice the nominal rate until the
+nominal rate had not increased for three eras. If the bottleneck buffer holds less
+than three RTT of traffic, it overflows before C4 exits the Initial phase.
+
+The obvious fixes are to exit earlier, or to exit when the RTT increases.
+That is what Hystart does, and we know that it causes early exits when the path
+exhibits high delay jitter. Every change to the Initial phase
+has to be tested against jitter, and also has to be tested in competition, because
+leaving the Initial phase early is an easy way to lose the competition against
+connections that do not.
+
+### From on-off tests to a continuous signal
+
+We first tried to keep the existing logic, and add a test: if a queue
+is building up and the nominal rate is not growing, stop pacing at twice the nominal rate.
+This did reduce the losses, but the transfers became slower
+on the links with the highest jitter, with an average of 5.0 seconds instead of 4.2 on the worst link. The Initial phase is a control loop in which
+the effect of a decision is only visible one RTT later. Applying on-off
+decisions to such loops is known to make the control shaky.
+
+We looked instead for a continuous signal. When C4 paces at twice the nominal rate and the
+path is not saturated, the nominal rate doubles after one RTT. If it only increases by
+25%, then we are probably close to the capacity of the path. The ratio between the growth of
+the nominal rate and the push that was in force one RTT before, which we call the
+"efficiency" of the push, provides the signal that we need. We
+use it in three ways:
+
+* The pacing rate varies continuously between 2 times and 9/8th of the nominal rate, as a
+  function of the square of the efficiency. Using the square causes the pacing rate
+  to drop early when the growth slows down. Dividing by the push in force
+  one RTT before is important: after slowing down, we cannot expect the rate to double.
+* The exit condition is based on the accumulation of evidence. Each interval without growth counts
+  for one, each interval with partial growth counts for less, and intervals with full growth
+  reset the count. C4 exits after the equivalent of 3.5 quarter-RTT intervals without growth.
+* The fraction of the push that was not delivered is a measure of the queue that C4 created. We
+  use it to set the backlog (see {{draining}}) instead of assuming that the Initial phase
+  always creates one full RTT of backlog. In a simulation that we analyzed in detail, the computed
+  backlog was 0.62 RTT, and the queue measured from the RTT samples was 0.61 RTT.
+
+The computation is performed four times per RTT. The signal remains one RTT old, but the
+decisions are spread over the RTT instead of being taken once per era.
+
+### Not using the RTT as a signal
+
+The efficiency only depends on the nominal rate, which keeps the highest of the rate measurements. A
+packet delayed by jitter may cause a low measurement, but that does not reduce the nominal
+rate. We considered or tried several alternatives:
+
+* Setting the pacing rate as a function of the queuing delay. This was fair when competing with
+  other connections, but performed very poorly on links with high jitter: the average duration of the
+  test transfers increased from 2.8 to 4.9 seconds.
+* Capping the pacing rate to the peak bandwidth observed on short intervals. On the link with the
+  worst results, the average duration increased from 4.2 to 13.1 seconds.
+* Comparing the receive rate to the send rate for the packets that were just acknowledged.
+  This is attractive because it does not require keeping an history of rates, and
+  because it does not depend on the application sending enough data. However, if both rates are
+  computed on the same packets, their ratio is the ratio of the send interval to the
+  receive interval, and the difference between the two intervals is the increase of the RTT. It is thus
+  another measurement of the RTT, and is affected by jitter. On a path
+  with a 40 ms RTT, a 10 ms variation of the delay looks like 20% of the data not
+  being delivered. The signal also becomes weaker when the pacing rate is reduced, and does not detect
+  bottlenecks that drop packets without building queues. We did not simulate that alternative.
+
+### Application limited connections
+
+The absence of growth only proves something if the application is sending enough data. C4 already
+computed a "push was not limited" flag, but that flag is reset at the beginning of each era. Our
+first implementation used it at the end of each quarter-RTT interval. If the interval ended just after the
+beginning of an era, the connection was mistakenly
+considered application limited, and the evidence of "no growth" was lost. This delayed the
+exit of the Initial phase in about 20% of the simulations of a Cubic connection starting after
+a C4 connection. The solution is to evaluate the condition separately for each interval.
+
+### Results
+
+The following table compares the simulations of our implementation just before and just after this change.
+The values are averages over 20 simulations per test:
+
+| Test | losses, before | losses, after | duration, before | duration, after |
+| ---- | ---:| ---:| ---:| ---:|
+| alone | 4.2% | 0.4% | 4.64 s | 4.58 s |
+| alone_200 | 17.6% | 0.0% | 1.15 s | 1.10 s |
+| blackhole | 4.8% | 0.1% | 5.66 s | 5.63 s |
+| drop_and_back | 9.2% | 4.1% | 7.83 s | 7.60 s |
+| low_and_up | 4.7% | 1.2% | 7.99 s | 7.62 s |
+| ecn | 3.6% | 0.0% | 4.51 s | 4.48 s |
+| wifi_bad | 9.1% | 6.5% | 3.56 s | 3.55 s |
+| wifi_fade | 6.3% | 3.9% | 5.00 s | 5.04 s |
+| vs_c4 | 4.9% | 1.3% | 4.44 s | 4.36 s |
+| vs_cubic | 2.3% | 1.0% | 3.40 s | 3.58 s |
+| vs_bbr | 7.0% | 0.2% | 2.72 s | 2.96 s |
+| vs_bbr_lg | 2.6% | 1.6% | 16.86 s | 19.59 s |
+| bbloat_bbr | 0.0% | 0.0% | 15.26 s | 17.81 s |
+
+We also simulated transfers over 24 links with different data rates, latencies and
+patterns of jitter, with 40 simulations per link. The
+average loss rate drops from 14.2% to 9.0%. The average duration is about the same, 2.80 seconds instead
+of 2.77 seconds, and so is the duration on the worst link, 4.22 seconds instead of 4.18.
+
+The media tests show no significant regression. When a large C4 transfer starts during an audio and
+video call that also uses C4, the maximum latency observed by the call drops from 525 ms to 419 ms.
+
+The new design does not solve everything:
+
+* C4 is slower when competing against BBR. The previous design was gaining
+  bandwidth by filling the queues, and C4 no longer does that.
+* When a Cubic connection starts after a C4 connection, its share of the bandwidth is still low. That share depends
+  a lot on the exact time at which the Cubic connection starts. When we
+  varied that time between 200 and 1100 ms, the average share of the Cubic connection over the
+  period when both were active was 19%, instead of 18% with
+  the previous design. We believe that most of that unfairness
+  builds up after the Initial phase.
 
 # State Machine
 

@@ -1,0 +1,14 @@
+main_cc_algo: bbr
+main_start_time: 0
+main_scenario_text: =a1:d50:p2:S:n1000:80;=vlow:s30:p4:S:n300:1250:G30:I12500;=vhi:=vlow:s30:p4:S:n300:20833:G30:I125000;
+nb_connections: 1
+main_target_time: 21000000
+data_rate_in_gbps: 0.02
+latency: 20000
+queue_delay_max: 100000
+icid: 1a9ebb00
+qlog_dir: cclog
+qperf_log: bbr_layer_up_qperflog.csv
+media_stats_start: 200000
+media_latency_average: 65000
+media_latency_max: 200000

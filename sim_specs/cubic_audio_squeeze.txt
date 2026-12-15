@@ -1,0 +1,15 @@
+main_cc_algo: cubic
+main_start_time: 0
+main_scenario_text: =a1:d50:p2:S:n1500:80;
+nb_connections: 1
+main_target_time: 31000000
+data_rate_in_gbps: 0.001
+latency: 25000
+queue_delay_max: 100000
+icid: a0d1cb5e
+qlog_dir: cclog
+qperf_log: cubic_audio_squeeze_qperflog.csv
+media_stats_start: 200000
+media_latency_average: 125000
+media_latency_max: 1100000
+link_scenario: 10000000:U0.001:D0.001:L25000:Q100000;10000000:U0.00003:D0.00003:L25000:Q100000;600000000:U0.001:D0.001:L25000:Q100000

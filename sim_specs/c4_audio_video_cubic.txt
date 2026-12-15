@@ -4,7 +4,7 @@ main_scenario_text: =a1:d50:p2:S:n2000:80;=t1:s1:p7:S:n30:1;=vlow:=t1:s30:p4:S:n
 nb_connections: 2
 background_cc_algo: cubic
 background_start_time: 20000000
-background_scenario_text: =b1:100000000:128;
+background_scenario_text: =b1:*1:397:100000000;
 main_target_time: 41500000
 data_rate_in_gbps: 0.02
 latency: 20000
@@ -13,6 +13,6 @@ icid: a01dc4cb
 qlog_dir: cclog
 qperf_log: c4_audio_video_cubic_qperflog.csv
 media_stats_start: 200000
-media_latency_average: 170000
-media_latency_max: 550000
+media_latency_average: 420000
+media_latency_max: 600000
 media_excluded: t1

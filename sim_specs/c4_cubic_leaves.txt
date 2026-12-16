@@ -5,6 +5,7 @@ nb_connections: 2
 main_target_time: 17000000
 background_cc_algo: cubic
 background_start_time: 0
+start_jitter: 80000
 background_scenario_text: =b1:*1:397:8000000;
 data_rate_in_gbps: 0.02
 latency: 40000

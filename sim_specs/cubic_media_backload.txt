@@ -4,6 +4,7 @@ main_scenario_text: =a0:d50:p2:S:n100:80;=a1:=a0:d50:p2:S:n500:80;=vlow:s30:p4:S
 nb_connections: 2
 background_cc_algo: cubic
 background_start_time: 2000000
+start_jitter: 250000
 background_scenario_text: =b1:10000000:128;
 main_target_time: 13000000
 data_rate_in_gbps: 0.02

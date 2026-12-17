@@ -35,6 +35,7 @@ author:
 
 normative:
    RFC2119:
+   RFC3168:
    RFC8174:
 informative:
    RFC6582:
@@ -42,6 +43,7 @@ informative:
    RFC9002:
    I-D.ietf-moq-transport:
    RFC9331:
+   RFC9332:
    RFC9406:
    RFC9959:
 
@@ -135,11 +137,13 @@ delay_estimate = max (current_time - time_sent, send_delay)
 rate_estimate = bytes_acknowledged /delay_estimate
 ~~~
 
-If we are not in a congestion situation, we update the
-nominal rate:
+If we are in a congestion situation, the rate estimate is capped
+before updating the nominal rate:
 
 ~~~
-if not congested and rate_estimate > nominal_rate:
+if congested:
+    rate_estimate = min(rate_estimate, recovery_rate_cap)
+if rate_estimate > nominal_rate:
     nominal_rate = rate_estimate
 ~~~
 
@@ -153,15 +157,30 @@ to a congestion event, or having received a congestion
 event after entering recovery. There is one exception: if the
 congestion event was received in the Resuming state,
 measurements received during recovery do update the
-nominal rate, see {{c4-resuming}}.
+nominal rate without a cap, see {{c4-resuming}}.
 
-Updating the nominal rate
+Updating the nominal rate without a cap
 in these conditions would cause a congestion bounce: the
 nominal rate is reduced because of a congestion event,
 C4 enters recovery, but then packets sent at the previous
 rate are received during recovery, generating a new estimate
 and resetting the nominal rate to a value close to the one
 that caused congestion.
+
+Ignoring the rate estimates entirely would have the opposite effect after a
+probe or a push: the part of the rate increase that was actually delivered would be lost.
+The cap is set by the first congestion signal received in the Probing or Pushing
+state, or in the Recovery that follows them, to the pacing rate of the probe or push
+reduced by the coefficient `beta` of that signal (see {{rate-reduction}}):
+
+~~~
+recovery_rate_cap = (1 - beta) * alpha_push * nominal_rate
+~~~
+
+In which `alpha_push` is the pacing coefficient of the probe or push.
+In the other cases, for example after a congestion signal in the
+Cruising state, the cap is zero and the rate estimates received
+in recovery are ignored.
 
 
 ## Nominal max RTT {#nominal-max-rtt}
@@ -283,7 +302,7 @@ The state machine for C4 has the following states:
   point, it enters "pushing".
 * "probing": the connection is using a rate and CWND 6.25%
   larger than "nominal_rate" and "nominal_CWND", or 3.125%
-  if the local gateway is ECN capable. After
+  if CE marks were received during the previous recovery. After
   1 RTT, it moves back to "recovery" in order to assess
   the results. If the data rate appears to have increased,
   the connection moves to the "pushing" state.
@@ -501,6 +520,10 @@ following conditions are true:
 2- If the signal is due to "loss", C4 will only exit the
    initial state if more than 20 packets have been received.
 
+3- If the Initial state was entered after a successful push (see {{initial-after-push}}),
+   "ECN" signals are handled as "loss" signals: C4 exits the
+   initial state if more than 20 packets have been received before the ECN/CE notification.
+
 The restriction on delay signals and ECN is meant to prevent spurious exit
 due to delay jitter or competing connections. The restriction on loss
 signals is meant to ensure that enough packets have been received to properly
@@ -618,8 +641,10 @@ When entering the Initial state from the Pushing state, C4 thus increases the pa
 * the history of nominal rates and coefficients is not cleared. C4 keeps the values
   stored during the push (see {{c4-pushing}}), so the growth can be evaluated immediately,
 * `initial_alpha` is set to 5/4,
-* until the end of that Initial phase, after computing `initial_alpha` as specified in {{initial-growth}},
-  C4 limits the push to twice the value in force about one RTT ago:
+* CE marks cause an exit from the Initial state as losses would, see {{c4-initial}},
+* until the end of that Initial phase, after computing `initial_alpha` as specified in
+  {{initial-growth}}, C4 limits the growth component of `initial_alpha` to twice
+  the value in force about one RTT ago:
 
 ~~~
 initial_alpha = min(initial_alpha, 1 + 2*(old_alpha - 1))
@@ -678,7 +703,10 @@ sent before. C4 assumes that the required reduction of the nominal rate
 was already applied when entering recovery. Events arriving during recovery do
 not cause further reductions. However, they indicate that queues are still building up. If a
 congestion event is received when the coefficient `alpha_current` is 15/16, C4
-sets it to 7/8 and restarts the recovery era. Losses of packets sent before entering recovery are ignored.
+sets it to 7/8 and restarts the recovery era.
+Losses of packets sent before entering recovery are ignored.
+Excess delays are congestion events if they are measured on packets sent during
+the previous probe or push (see {{delay-signal}}).
 
 Rate increases are detected if the previous state was Probing, 
 and if acknowledgements received during recovery
@@ -694,6 +722,11 @@ the nominal rate is at least 17/16th of its value before the push, there may be 
 capacity available, even if the push was not efficient enough to move to the Initial state. C4 then
 enters the Pushing state again. If that second push results in the same increase, C4 re-enters
 the Initial state.
+
+There is one exception to these rules. If CE marks were received when entering recovery
+or during recovery, the queue at the bottleneck is full, even if the rate grew. C4 then
+does not push again: it resets the probe level to its default value and enters Cruising
+(see {{c4-cruising}}).
 
 The transitions after a recovery that follows the Resuming state
 are specified in {{c4-resuming}}.
@@ -727,7 +760,7 @@ this re-entry of the initial phase should only happen if
 at least 1 second has elapsed since the end of the recovery phase
 that followed the previous initial phase.
 
-## Cruising state {#c4-cruising }
+## Cruising state {#c4-cruising}
 
 The Cruising state is entered from the Recovery state. 
 The coefficient `alpha_current` is set to 1.
@@ -744,10 +777,10 @@ Delay signals are ignored in that state, see {{delay-signal}}.
 The probing state is entered from the Cruising state.
 
 The coefficient `alpha_current` is set to 17/16, unless ECN-CE
-marks have been received on the path, in which case it is set to 33/32.
+marks have been received during the previous recovery, in which case it is set to 33/32.
 The presence of ECN/CE means that an
-on path router is implementing either L4S ({{RFC9331}}) or another
-ECN marking scheme.
+on path router is implementing active queue management with ECN marking,
+which keeps the queues short.
 
 C4 exits the probing state after one era, or if a congestion
 signal is received before that.
@@ -837,15 +870,14 @@ in some condition also reducing the nominal max RTT. C4 monitors
 
 1. Excessive increase of measured RTT,
 2. Excessive rate of packet losses (but not mere Probe Time Out, see {{no-pto}}),
-3. Excessive rate of ECN/CE marks
+3. ECN/CE marks
 
 C4 monitors successive RTT measurements and compare them to
 a reference value, defined as the sum of the "nominal max rtt"
 and a "delay threshold". C4 monitors the arrival of packet losses
 and computes a loss rate, and compares it to a
-"loss threshold". When the path supports ECN, C4 monitors the
-arrival of ECN marks and computes a "smoothed CE rate",
-and compares it to a "CE threshold". The reduction of the nominal rate after
+"loss threshold". When the path supports ECN, C4 treats
+the arrival of ECN/CE marks as a congestion signal. The reduction of the nominal rate after
 a congestion event depends on the sensitivity coefficient defined in {{sensitivity}}.
 
 ## Variable Sensitivity {#sensitivity}
@@ -879,7 +911,7 @@ The logarithm does not need to be very precise. Implementations
 can for example use a linear interpolation between powers of 2.
 
 The sensitivity coefficient does not affect the detection of congestion:
-the delay, loss and CE thresholds are the same for all flows. It is used in {{rate-reduction}}.
+the delay and loss thresholds are the same for all flows. It is used in {{rate-reduction}}.
 
 ## Detecting Excessive Delays {#delay-signal}
 
@@ -895,15 +927,14 @@ A delay congestion signal is detected if:
     rtt_sample > nominal_max_rtt + delay_threshold
 ~~~
 
-Delay signals are only considered in the states in which C4 sends faster than the nominal rate:
-Probing, Pushing and Resuming, as well as Initial under the conditions specified in {{c4-initial}}.
-They are ignored in the Cruising and Recovery states.
+Delay signals are only considered for packets sent faster than the nominal rate,
+in the Probing, Pushing and Resuming states, as well as Initial under the conditions specified in {{c4-initial}}.
+Such packets may be acknowledged during the following Recovery: their excess delay is then
+handled as a congestion event received during Recovery (see {{c4-recovery}}).
 
-An RTT larger than the nominal max RTT can be caused by delay jitter or by queues. If C4 is not sending
-faster than the nominal rate, it is probably not the cause of the increase. The larger RTT is then used to
-update the nominal max RTT, as specified in {{nominal-max-rtt}}. If C4 is sending faster than the nominal rate, it
-may be building a queue. The larger RTT is then treated as a congestion signal, and is not used to update
-the nominal max RTT.
+Delay signals are ignored for packets sent in the Cruising or Recovery states, i.e., when
+C4 was sending at or below the nominal rate. In this case, the larger RTT is used to
+update the nominal max RTT, as specified in {{nominal-max-rtt}}.
 
 ## Detecting Excessive Losses
 
@@ -936,37 +967,28 @@ PTO timeouts. When testing in "high jitter" conditions, we realized that we shou
 not change the state of C4 for losses detected solely based on timer, and
 only react to those losses that are detected by gaps in acknowledgements.
 
-## Detecting Excessive CE Marks {#process-ecn}
+## Detecting CE Marks {#process-ecn}
 
-The way we handle ECN signals is designed to be compatible with L4S {{RFC9331}}.
-When the path supports ECN marking, C4 monitors the arrival of ECN/CE and
-ECN/ECT(1) marks by computing the ratio `ecn_alpha`. Congestion is detected
-when that ratio exceeds `ecn_threshold`, which is set to 3/32.
+C4 marks its packets as ECN/ECT(0). C4 reacts to
+CE marks as it would to packet losses, as required by {{RFC3168}}.
 
-The ratio `ecn_alpha` is
-updated when at least 16 new ECN/CE or ECN/ECT(1) marks have been reported since
-the last update. Flows sending at a low rate may receive acknowledgements that only cover
-one or two packets, and without that minimum a single mark would have too much weight.
-The ratio is updated as follow:
+C4 processes the ECN counts in samples of at least 16 packets. Flows sending at a low rate
+may receive acknowledgements that only cover one or two packets, and grouping the counts in
+samples avoids reacting several times to marks received in quick succession. The sample
+is updated as follows:
 
 ~~~
 delta_ce = increase in the reported CE marks
-delta_ect1 = increase in the reported ECT(1) marks
+delta_ect = increase in the reported ECT(0) and ECT(1) marks
 
-if delta_ce + delta_ect1 >= 16:
-    frac = delta_ce / (delta_ce + delta_ect1)
-
-    if frac >= 0.5 and frac > ecn_alpha:
-        ecn_alpha = frac
-    else:
-        ecn_alpha += (frac - ecn_alpha)/16
-
-    if delta_ce > 0 and ecn_alpha > ecn_threshold:
+if delta_ce + delta_ect >= 16:
+    if delta_ce > 0:
         report congestion
+    start a new sample
 ~~~
 
-Congestion detection causes C4 to enter recovery. The
-ratio `ecn_alpha` is set to zero when entering the Initial state and on exit of recovery,
+Congestion detection causes C4 to enter recovery. The sample
+is restarted when entering the Initial state and on exit of recovery,
 and the marks received before that are forgotten.
 
 ## Applying congestion signals
@@ -1006,12 +1028,7 @@ the acceptable margin, capped to `1/4`:
                delay_threshold))
 ~~~
 
-If the signal is an ECN/CE rate, the coefficient is proportional
-to the difference between `ecn_alpha` and `ecn_threshold`, capped to `1/4`:
-
-~~~
-    beta = min(1/4, (ecn_alpha - ecn_threshold)/ ecn_threshold)
-~~~
+If the signal is caused by ECN/CE marks, `beta` is set to `1/4`, as for packet losses.
 
 In all cases, `beta` is then scaled as a function of the sensitivity
 (see {{sensitivity}}) before being applied. The fastest flows use the full value, and the slowest
@@ -1225,11 +1242,18 @@ This section should be deleted before publication as an RFC
   see {{c4-pushing}}
 * after a successful push, enter the Initial state and increase the pacing rate progressively, see {{initial-after-push}}
 * specify that C4 can push again after the recovery that follows a push, as already done in the implementation, see {{c4-recovery}}
-* use fixed thresholds for delay (1/16th of nominal max RTT), loss (2%) and ECN (3/32)
-* specify that delay signals are ignored in the Cruising and Recovery states, as
-  already done in the implementation, see {{delay-signal}}
+* use fixed thresholds for delay (1/16th of nominal max RTT) and loss (2%)
+* consider delay signals only for packets sent faster than the nominal rate, including
+  when these packets are acknowledged during Recovery, see {{delay-signal}}
+* after a congestion signal in a probe or push, or in the Recovery that follows,
+  update the nominal rate with rate estimates capped at the pacing rate of the push reduced
+  by beta, instead of ignoring them, see {{nominal-rate}}
+* do not push again after a Recovery in which CE marks were received, see {{c4-recovery}}
 * compute the loss rate over two eras instead of averaging it for each packet
-* require at least 16 ECN marks before updating `ecn_alpha`
+* mark packets as ECT(0) instead of ECT(1), and react to CE marks as to packet losses,
+  instead of comparing the rate of CE marks to a threshold, see {{process-ecn}}
+* process ECN counts in samples of at least 16 packets
+* exit an Initial state entered after a push on CE marks, as on losses, see {{c4-initial}}
 * during the second era of the Resuming state, send at 5/4th of the remembered rate, and use
   the growth of the rate to select the next state, see {{c4-resuming}}
 * enter the Resuming state if the transport declares persistent congestion

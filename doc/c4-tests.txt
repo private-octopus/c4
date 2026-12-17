@@ -5,9 +5,9 @@
 Network Working Group                                         C. Huitema
 Internet-Draft                                      Private Octopus Inc.
 Intended status: Informational                             S. Nandakumar
-Expires: 23 April 2027                                       C. Jennings
+Expires: 19 June 2027                                        C. Jennings
                                                                    Cisco
-                                                         20 October 2026
+                                                        16 December 2026
 
 
           Testing of Christian's Congestion Control Code (C4)
@@ -40,7 +40,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 April 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -53,9 +53,9 @@ Copyright Notice
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 1]
+Huitema, et al.           Expires 19 June 2027                  [Page 1]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
    Please review these documents carefully, as they describe your rights
@@ -68,7 +68,7 @@ Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   4
    2.  Tests and metrics . . . . . . . . . . . . . . . . . . . . . .   4
-   3.  Description of simulation tests . . . . . . . . . . . . . . .   5
+   3.  Description of simulation tests . . . . . . . . . . . . . . .   6
      3.1.  Reaction to network events  . . . . . . . . . . . . . . .   6
        3.1.1.  Simulation of a simple 20Mbps connection (alone)  . .   7
        3.1.2.  Simulation of a simple 200Mbps connection
@@ -76,108 +76,123 @@ Table of Contents
        3.1.3.  Simulation of a simple 1.5Mbps connection
                (alone_1_5M)  . . . . . . . . . . . . . . . . . . . .   7
        3.1.4.  Simulation of a simple 512kbps connection
-               (alone_512k)  . . . . . . . . . . . . . . . . . . . .   7
-       3.1.5.  Low and up  . . . . . . . . . . . . . . . . . . . . .   7
-       3.1.6.  Drop and back . . . . . . . . . . . . . . . . . . . .   8
-       3.1.7.  Black Hole  . . . . . . . . . . . . . . . . . . . . .   8
-       3.1.8.  Short and long  . . . . . . . . . . . . . . . . . . .   8
-       3.1.9.  Simulation of a geostationary satellite connection
-               (satellite) . . . . . . . . . . . . . . . . . . . . .   8
-     3.2.  Buffer Bloat  . . . . . . . . . . . . . . . . . . . . . .   8
-       3.2.1.  Single connection with Buffer Bloat (bbloat)  . . . .   9
-       3.2.2.  Compete with C4 over Buffer Bloat (bbloat_c4) . . . .   9
-       3.2.3.  Compete with BBR over Buffer Bloat (bbloat_bbr) . . .   9
+               (alone_512k)  . . . . . . . . . . . . . . . . . . . .   8
+       3.1.5.  Low and up  . . . . . . . . . . . . . . . . . . . . .   8
+       3.1.6.  Staircase (staircase) . . . . . . . . . . . . . . . .   8
+       3.1.7.  Up with a long RTT (up_long_rtt)  . . . . . . . . . .   9
+       3.1.8.  False up (false_up) . . . . . . . . . . . . . . . . .   9
+       3.1.9.  Drop and back . . . . . . . . . . . . . . . . . . . .   9
+       3.1.10. Black Hole  . . . . . . . . . . . . . . . . . . . . .   9
+       3.1.11. Short and long  . . . . . . . . . . . . . . . . . . .  10
+       3.1.12. Simulation of a geostationary satellite connection
+               (satellite) . . . . . . . . . . . . . . . . . . . . .  10
+       3.1.13. Simulation of a satellite connection with packet losses
+               (satellite_loss)  . . . . . . . . . . . . . . . . . .  10
+     3.2.  Buffer Bloat  . . . . . . . . . . . . . . . . . . . . . .  10
+       3.2.1.  Single connection with Buffer Bloat (bbloat)  . . . .  11
+       3.2.2.  Compete with C4 over Buffer Bloat (bbloat_c4) . . . .  11
+       3.2.3.  Compete with BBR over Buffer Bloat (bbloat_bbr) . . .  11
        3.2.4.  Compete with Cubic over Buffer Bloat
-               (bbloat_cubic)  . . . . . . . . . . . . . . . . . . .   9
-     3.3.  Competition . . . . . . . . . . . . . . . . . . . . . . .  10
-       3.3.1.  Short main connection versus C4 (vs_c4) . . . . . . .  10
-       3.3.2.  Short background C4 connection first (after_c4) . . .  10
-       3.3.3.  Short background C4 connection last (before C4) . . .  11
-       3.3.4.  Two long connections  . . . . . . . . . . . . . . . .  11
-       3.3.5.  Long background connection last . . . . . . . . . . .  11
-     3.4.  Handling of High Jitter Environments  . . . . . . . . . .  11
-       3.4.1.  Bad Wi-Fi test  . . . . . . . . . . . . . . . . . . .  12
-       3.4.2.  Wifi fade trial . . . . . . . . . . . . . . . . . . .  12
-       3.4.3.  Wifi suspension trial . . . . . . . . . . . . . . . .  12
-       3.4.4.  Compete over bad Wi-Fi  . . . . . . . . . . . . . . .  13
-     3.5.  L4S and ECN . . . . . . . . . . . . . . . . . . . . . . .  13
-       3.5.1.  Basic ECN test (ecn)  . . . . . . . . . . . . . . . .  13
-       3.5.2.  Competition with other algorithms . . . . . . . . . .  13
-     3.6.  Handling of Multimedia Applications . . . . . . . . . . .  13
-       3.6.1.  Media on High Speed Connection (media)  . . . . . . .  14
-       3.6.2.  Media on 10 Mbps Connection (media10) . . . . . . . .  14
+               (bbloat_cubic)  . . . . . . . . . . . . . . . . . . .  11
+     3.3.  Competition . . . . . . . . . . . . . . . . . . . . . . .  12
+       3.3.1.  Short main connection versus C4 (vs_c4) . . . . . . .  12
+       3.3.2.  Short background C4 connection first (after_c4) . . .  12
+       3.3.3.  Short background C4 connection last (before C4) . . .  12
+       3.3.4.  Two long connections  . . . . . . . . . . . . . . . .  13
+       3.3.5.  Long background connection last . . . . . . . . . . .  13
+       3.3.6.  Background Cubic connection leaves (cubic_leaves) . .  13
+     3.4.  Handling of High Jitter Environments  . . . . . . . . . .  13
+       3.4.1.  Bad Wi-Fi test  . . . . . . . . . . . . . . . . . . .  14
+       3.4.2.  Wifi fade trial . . . . . . . . . . . . . . . . . . .  14
+       3.4.3.  Wifi suspension trial . . . . . . . . . . . . . . . .  15
+       3.4.4.  Compete over bad Wi-Fi  . . . . . . . . . . . . . . .  15
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 2]
+Huitema, et al.           Expires 19 June 2027                  [Page 2]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-       3.6.3.  Media for 20 seconds (media600) . . . . . . . . . . .  14
-       3.6.4.  Media over varying RTT (media_short_long) . . . . . .  15
-       3.6.5.  Media over bad Wi-Fi (media_wb) . . . . . . . . . . .  15
-       3.6.6.  Media over fading Wi-Fi (media_wf)  . . . . . . . . .  15
-       3.6.7.  Media with Wi-Fi suspensions (media_ws) . . . . . . .  15
-       3.6.8.  Media over an ECN capable connection (media_ecn)  . .  15
+     3.5.  L4S and ECN . . . . . . . . . . . . . . . . . . . . . . .  15
+       3.5.1.  Basic ECN test (ecn)  . . . . . . . . . . . . . . . .  15
+       3.5.2.  Competition with other algorithms . . . . . . . . . .  15
+     3.6.  Handling of Multimedia Applications . . . . . . . . . . .  16
+       3.6.1.  Media on High Speed Connection (media)  . . . . . . .  16
+       3.6.2.  Media on 10 Mbps Connection (media10) . . . . . . . .  17
+       3.6.3.  Media for 20 seconds (media600) . . . . . . . . . . .  17
+       3.6.4.  Media over varying RTT (media_short_long) . . . . . .  17
+       3.6.5.  Media over bad Wi-Fi (media_wb) . . . . . . . . . . .  17
+       3.6.6.  Media over fading Wi-Fi (media_wf)  . . . . . . . . .  17
+       3.6.7.  Media with Wi-Fi suspensions (media_ws) . . . . . . .  18
+       3.6.8.  Media over an ECN capable connection (media_ecn)  . .  18
        3.6.9.  Media with a congested feedback path
-               (media_backload)  . . . . . . . . . . . . . . . . . .  16
-   4.  Simulation results  . . . . . . . . . . . . . . . . . . . . .  16
-   5.  Statistics  . . . . . . . . . . . . . . . . . . . . . . . . .  16
-     5.1.  Reaction to network events  . . . . . . . . . . . . . . .  16
-     5.2.  Reaction to network events  . . . . . . . . . . . . . . .  16
-       5.2.1.  average time for network events tests . . . . . . . .  17
-       5.2.2.  top 90% time for network events tests . . . . . . . .  17
-       5.2.3.  average RTT for network events tests  . . . . . . . .  18
-       5.2.4.  top 90% of RTT + standard deviation for network events
-               tests . . . . . . . . . . . . . . . . . . . . . . . .  18
-     5.3.  Competition . . . . . . . . . . . . . . . . . . . . . . .  19
-       5.3.1.  average time for compete tests  . . . . . . . . . . .  19
-       5.3.2.  top 90% time for compete tests  . . . . . . . . . . .  20
-       5.3.3.  average RTT for compete tests . . . . . . . . . . . .  20
-       5.3.4.  top 90% of RTT + standard deviation for compete
-               tests . . . . . . . . . . . . . . . . . . . . . . . .  21
-       5.3.5.  average load for compete tests  . . . . . . . . . . .  22
-       5.3.6.  top 90% load for compete tests  . . . . . . . . . . .  22
-     5.4.  Buffer bloat  . . . . . . . . . . . . . . . . . . . . . .  23
-       5.4.1.  average time for buffer bloat tests . . . . . . . . .  23
-       5.4.2.  top 90% time for buffer bloat tests . . . . . . . . .  23
-       5.4.3.  average RTT for buffer bloat tests  . . . . . . . . .  24
-       5.4.4.  top 90% of RTT + standard deviation for buffer bloat
+               (media_backload)  . . . . . . . . . . . . . . . . . .  18
+       3.6.10. Audio only with packet losses (audio_loss)  . . . . .  18
+       3.6.11. Media with packet losses (media_loss) . . . . . . . .  19
+       3.6.12. Application limited media tests . . . . . . . . . . .  19
+   4.  Simulation results  . . . . . . . . . . . . . . . . . . . . .  21
+   5.  Statistics  . . . . . . . . . . . . . . . . . . . . . . . . .  21
+     5.1.  Reaction to network events  . . . . . . . . . . . . . . .  21
+       5.1.1.  average time for network events tests . . . . . . . .  22
+       5.1.2.  top 90% time for network events tests . . . . . . . .  22
+       5.1.3.  average RTT for network events tests  . . . . . . . .  23
+       5.1.4.  top 90% of RTT + standard deviation for network events
                tests . . . . . . . . . . . . . . . . . . . . . . . .  24
-       5.4.5.  average load for buffer bloat tests . . . . . . . . .  24
-       5.4.6.  top 90% load for buffer bloat tests . . . . . . . . .  25
-     5.5.  Wi-Fi . . . . . . . . . . . . . . . . . . . . . . . . . .  25
-       5.5.1.  average time for wifi tests . . . . . . . . . . . . .  25
-       5.5.2.  top 90% time for wifi tests . . . . . . . . . . . . .  26
-       5.5.3.  average RTT for wifi tests  . . . . . . . . . . . . .  26
-       5.5.4.  top 90% of RTT + standard deviation for wifi tests  .  27
-       5.5.5.  average load for wifi tests . . . . . . . . . . . . .  27
-       5.5.6.  top 90% load for wifi tests . . . . . . . . . . . . .  28
-     5.6.  ECN . . . . . . . . . . . . . . . . . . . . . . . . . . .  28
-       5.6.1.  average time for ecn tests  . . . . . . . . . . . . .  28
-       5.6.2.  top 90% time for ecn tests  . . . . . . . . . . . . .  29
-       5.6.3.  average RTT for ecn tests . . . . . . . . . . . . . .  29
-       5.6.4.  top 90% of RTT + standard deviation for ecn tests . .  29
-     5.7.  Media . . . . . . . . . . . . . . . . . . . . . . . . . .  30
-       5.7.1.  average av_latency for media tests  . . . . . . . . .  30
-       5.7.2.  top 90% max_latency for media tests . . . . . . . . .  30
+       5.1.5.  average packet loss rate for network events tests . .  25
+     5.2.  Competition . . . . . . . . . . . . . . . . . . . . . . .  25
+       5.2.1.  average time for compete tests  . . . . . . . . . . .  26
+       5.2.2.  top 90% time for compete tests  . . . . . . . . . . .  26
+       5.2.3.  average RTT for compete tests . . . . . . . . . . . .  27
+       5.2.4.  top 90% of RTT + standard deviation for compete
+               tests . . . . . . . . . . . . . . . . . . . . . . . .  28
+       5.2.5.  average load for compete tests  . . . . . . . . . . .  28
+       5.2.6.  top 90% load for compete tests  . . . . . . . . . . .  29
+       5.2.7.  average packet loss rate for compete tests  . . . . .  30
+     5.3.  Buffer bloat  . . . . . . . . . . . . . . . . . . . . . .  30
+       5.3.1.  average time for buffer bloat tests . . . . . . . . .  31
+       5.3.2.  top 90% time for buffer bloat tests . . . . . . . . .  31
+       5.3.3.  average RTT for buffer bloat tests  . . . . . . . . .  31
+       5.3.4.  top 90% of RTT + standard deviation for buffer bloat
+               tests . . . . . . . . . . . . . . . . . . . . . . . .  32
+       5.3.5.  average load for buffer bloat tests . . . . . . . . .  32
+       5.3.6.  top 90% load for buffer bloat tests . . . . . . . . .  33
+       5.3.7.  average packet loss rate for buffer bloat tests . . .  33
+     5.4.  Wi-Fi . . . . . . . . . . . . . . . . . . . . . . . . . .  33
+       5.4.1.  average time for wifi tests . . . . . . . . . . . . .  33
+       5.4.2.  top 90% time for wifi tests . . . . . . . . . . . . .  34
+       5.4.3.  average RTT for wifi tests  . . . . . . . . . . . . .  34
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 3]
+Huitema, et al.           Expires 19 June 2027                  [Page 3]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-   6.  Live Tests  . . . . . . . . . . . . . . . . . . . . . . . . .  31
-     6.1.  Loopback tests  . . . . . . . . . . . . . . . . . . . . .  31
-     6.2.  Webex prototype deployments . . . . . . . . . . . . . . .  31
-   7.  Security Considerations . . . . . . . . . . . . . . . . . . .  31
-   8.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  31
-   9.  Informative References  . . . . . . . . . . . . . . . . . . .  31
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  32
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  32
+       5.4.4.  top 90% of RTT + standard deviation for wifi tests  .  35
+       5.4.5.  average load for wifi tests . . . . . . . . . . . . .  35
+       5.4.6.  top 90% load for wifi tests . . . . . . . . . . . . .  36
+       5.4.7.  average packet loss rate for wifi tests . . . . . . .  36
+     5.5.  ECN . . . . . . . . . . . . . . . . . . . . . . . . . . .  36
+       5.5.1.  average time for ecn tests  . . . . . . . . . . . . .  37
+       5.5.2.  top 90% time for ecn tests  . . . . . . . . . . . . .  37
+       5.5.3.  average RTT for ecn tests . . . . . . . . . . . . . .  37
+       5.5.4.  top 90% of RTT + standard deviation for ecn tests . .  38
+       5.5.5.  average packet loss rate for ecn tests  . . . . . . .  38
+     5.6.  Media . . . . . . . . . . . . . . . . . . . . . . . . . .  38
+       5.6.1.  average av_latency for media tests  . . . . . . . . .  39
+       5.6.2.  top 90% max_latency for media tests . . . . . . . . .  40
+       5.6.3.  average packet loss rate for media tests  . . . . . .  41
+     5.7.  others  . . . . . . . . . . . . . . . . . . . . . . . . .  41
+   6.  Live Tests  . . . . . . . . . . . . . . . . . . . . . . . . .  42
+     6.1.  Loopback tests  . . . . . . . . . . . . . . . . . . . . .  42
+     6.2.  Webex prototype deployments . . . . . . . . . . . . . . .  42
+   7.  Security Considerations . . . . . . . . . . . . . . . . . . .  42
+   8.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  42
+   9.  Informative References  . . . . . . . . . . . . . . . . . . .  42
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  43
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  43
 
 1.  Introduction
 
@@ -202,6 +217,15 @@ Internet-Draft                  C4 Tests                    October 2026
 
       -  and, the top 90th percentile of that time.
 
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 4]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    *  The RTT observed during the connection, which we express as two
       numbers:
 
@@ -216,15 +240,6 @@ Internet-Draft                  C4 Tests                    October 2026
       "main" connection over the period when the two connections
       compete, or, if there is only one connection, over the duration of
       the connection.  We monitor:
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 4]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
       -  the average of the load factor over all simulations for the
          scenario,
@@ -259,6 +274,14 @@ Internet-Draft                  C4 Tests                    October 2026
    We do not try to assign fixed target values for the different
    scenarios.  Instead, we run three variants for each test: one in
    which the "main" connection uses C4, one in which it uses BBR, and
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 5]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    one in which it uses Cubic.  We want C4 to demonstrate that it is
    "better" than BBR and Cubic for a majority of the scenarios.
    Depending on the scenario, we may discuss whether better means a
@@ -273,14 +296,6 @@ Internet-Draft                  C4 Tests                    October 2026
    We test the design by running a series of simulations, which cover:
 
    *  reaction to network events
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 5]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
    *  competition with other congestion control algorithms
 
@@ -315,11 +330,28 @@ Internet-Draft                  C4 Tests                    October 2026
 
    *  a 20Mbps connection,
 
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 6]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    *  a 200Mbps connection,
 
-   *  a geostationary satellite connection,
+   *  a geostationary satellite connection, with and without packet
+      losses,
 
    *  a sudden increase in path capacity, i.e. "low and up"
+
+   *  a series of increases in path capacity, i.e. a "staircase"
+
+   *  a sudden increase in path capacity on a path with a long RTT, i.e.
+      "up long RTT"
+
+   *  a series of short increases in path capacity that do not last,
+      i.e. "false up"
 
    *  a sudden decrese in path capacity followed by a return to normal,
       i.e. "drop and back"
@@ -328,15 +360,6 @@ Internet-Draft                  C4 Tests                    October 2026
       hole"
 
    *  a sudden increase in path latency, from "short" to "long"
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 6]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
 3.1.1.  Simulation of a simple 20Mbps connection (alone)
 
@@ -363,6 +386,14 @@ Internet-Draft                  C4 Tests                    October 2026
    This scenario simulates a 4MB download over a 1.5 Mbps link, with a
    40ms RTT, and a bottleneck buffer capacity corresponding to 1.25 BDP.
 
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 7]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    This short test shows that the initial phase correctly discover the
    path capacity, and that the transmission operates at the expected
    rate after that.
@@ -387,14 +418,69 @@ Internet-Draft                  C4 Tests                    October 2026
    The goal of the test is to verify that C4 promptly discovers the
    increase in bandwidth, and increases the transmission rate.
 
+3.1.6.  Staircase (staircase)
+
+   The "staircase" scenario simulates a series of increases in the
+   capacity of the path, during a 45MB download.  At the beginning of
+   the simulation, the simulated bandwidth is set at 10 Mbps.  It
+   increases by about 30% every 2 seconds, until it reaches 82 Mbps
+   after 16 seconds.  The RTT remains constant at 80ms, and the
+   bottleneck buffer can hold 80ms of traffic.
+
+   The goal of the test is to verify that C4 can follow repeated
+   increases in bandwidth.  Each increase is only slightly larger than
+   the 25% increase in pacing rate used when pushing, so the test
+   exercises the transitions between the cruising, pushing and initial
+   states.  The results should be assessed by looking at the packet loss
+   rate as well as the completion time, because reacting too strongly to
+   the increases causes packet losses.
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 7]
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 8]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-3.1.6.  Drop and back
+3.1.7.  Up with a long RTT (up_long_rtt)
+
+   The "up long RTT" scenario simulates a sudden increase in the
+   capacity of a path with a long RTT, during a 40MB download.  At the
+   beginning of the simulation, the simulated bandwidth is set at 10
+   Mbps.  It increases to 30 Mbps after 5 seconds.  The RTT remains
+   constant at 300ms, and the bottleneck buffer can hold 300ms of
+   traffic.
+
+   The goal of the test is to verify that C4 discovers the increase in a
+   reasonable time, even if the RTT is long and each era takes more
+   time.  An algorithm that waits several RTTs before reacting, or grows
+   slowly, will take much longer to complete the download.
+
+3.1.8.  False up (false_up)
+
+   The "false up" scenario simulates a series of increases in the
+   capacity of the path that do not last, during a 20MB download.  The
+   simulated bandwidth is set at 20 Mbps, but increases to 40 Mbps for
+   300ms every 1.5 seconds.  After six such increases, it remains at 20
+   Mbps.  The RTT remains constant at 80ms, and the bottleneck buffer
+   can hold 80ms of traffic.
+
+   The goal of the test is to verify the behavior of C4 when it
+   discovers an increase in bandwidth and that increase disappears a few
+   RTTs later.  The other scenarios favor algorithms that increase their
+   sending rate quickly.  This one shows the cost of doing so: the
+   sending rate is too high when the bandwidth returns to normal, which
+   causes queues and packet losses.
+
+3.1.9.  Drop and back
 
    The "drop and back" scenario simulates a sudden decrease in the
    capacity of the path, followed by return to normal.  At the beginning
@@ -405,7 +491,7 @@ Internet-Draft                  C4 Tests                    October 2026
    The goal of the test is to verify that C4 adapts promptly to changes
    in the available bandwidth on a path.
 
-3.1.7.  Black Hole
+3.1.10.  Black Hole
 
    The "black hole" scenario simulates a sudden decrease in the capacity
    of the path, followed by return to normal.  At the beginning of the
@@ -413,10 +499,17 @@ Internet-Draft                  C4 Tests                    October 2026
    path capacity is set to 0, and is restored to normal 2 seconds later.
    The RTT remains constant at 70ms.
 
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 9]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    The goal of the test is to verify that C4 recovers promptly after a
    short suspension of the path.
 
-3.1.8.  Short and long
+3.1.11.  Short and long
 
    The "short and long" scenario simulates a sudden increase in the
    latency of the path.  At the beginning of the simulation, the
@@ -426,7 +519,7 @@ Internet-Draft                  C4 Tests                    October 2026
    The goal of the test is to verify that C4 react properly exercises
    the "slow down" mechanism to discover the new RTT.
 
-3.1.9.  Simulation of a geostationary satellite connection (satellite)
+3.1.12.  Simulation of a geostationary satellite connection (satellite)
 
    This scenario simulates a 100MB download over a 250 Mbps link, with a
    600ms RTT, and a bottleneck buffer capacity corresponding to 1 BDP,
@@ -435,6 +528,17 @@ Internet-Draft                  C4 Tests                    October 2026
    remembered CWND to 18750000 bytes and the remembered RTT to
    600.123ms.
 
+3.1.13.  Simulation of a satellite connection with packet losses
+         (satellite_loss)
+
+   This scenario repeats the geostationary satellite simulation, with
+   the same 100MB download and the same careful resume parameters, over
+   a link that drops 1 packet out of 100 in each direction.  These
+   losses are caused by transmission errors, not by congestion.  The
+   scenario verifies that C4 keeps using the available capacity when the
+   packet loss rate remains below the 2% loss threshold.  The losses are
+   evenly spaced, not random.
+
 3.2.  Buffer Bloat
 
    The buffer bloat simulations test the behavior of C4 when the
@@ -442,20 +546,21 @@ Internet-Draft                  C4 Tests                    October 2026
    tests the recommendation in [RFC9743] that algorithms "ought to try
    to avoid maintaining excessive queues in the network".
 
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 8]
-
-Internet-Draft                  C4 Tests                    October 2026
-
-
    All test variants use the same transmission scenario: The RTT of the
    path is always 80ms.
 
    We use 4 variants of this test: a "single connection" variant, and 3
    competition scenarios in which the background connection uses C4, BBR
    or Cubic.
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 10]
+
+Internet-Draft                  C4 Tests                   December 2026
+
 
 3.2.1.  Single connection with Buffer Bloat (bbloat)
 
@@ -497,19 +602,21 @@ Internet-Draft                  C4 Tests                    October 2026
    time is trying to download 20 MB.  The path has an 80ms RTT, and the
    network buffers are configured to hold up to 20 seconds of traffic.
 
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 9]
-
-Internet-Draft                  C4 Tests                    October 2026
-
-
    We already know that the Cubic algorithm only backs off in response
    to packet losses, and thus will essentially never back off during our
    tests.  In this test, we want to verify that C4 is not "shut off"
    when competing with Cubic, even if that means accepting larger RTTs.
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 11]
+
+Internet-Draft                  C4 Tests                   December 2026
+
 
 3.3.  Competition
 
@@ -551,17 +658,6 @@ Internet-Draft                  C4 Tests                    October 2026
    background connection tries to download 10MB, the main connection
    downloads 5MB.
 
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 10]
-
-Internet-Draft                  C4 Tests                    October 2026
-
-
 3.3.3.  Short background C4 connection last (before C4)
 
    The "background last" simulates a main connections competing with the
@@ -569,6 +665,14 @@ Internet-Draft                  C4 Tests                    October 2026
    connection.  The path has a 50Mbps data rate and 30ms RTT.  The
    background connection tries to download 20MB, the main connection
    downloads 10MB.
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 12]
+
+Internet-Draft                  C4 Tests                   December 2026
+
 
 3.3.4.  Two long connections
 
@@ -593,6 +697,23 @@ Internet-Draft                  C4 Tests                    October 2026
    connection algorithm: C4 (vs_c4_lg2), Cubic (vs_cubic_lg2) or BBR
    (vs_bbr_lg2).
 
+3.3.6.  Background Cubic connection leaves (cubic_leaves)
+
+   The "Cubic leaves" test simulates a main connection starting at the
+   same time as a background Cubic connection.  The path has a 20Mbps
+   data rate and 80ms RTT.  The background connection tries to download
+   8MB, the main connection downloads 30MB.  The main connection is
+   alone on the path after the background connection completes its
+   download.
+
+   The goal of the test is to verify that the main connection promptly
+   uses the capacity that becomes available when the background
+   connection completes, which differs from an increase in the capacity
+   of the path because the bottleneck buffer is initially filled by the
+   background connection.  We only test with a background connection
+   using Cubic, because Cubic is widely deployed, and because the
+   results of Cubic and BBR do not change with each version of C4.
+
 3.4.  Handling of High Jitter Environments
 
    In the design of C4, we have been paying special attention to "bad
@@ -601,22 +722,20 @@ Internet-Draft                  C4 Tests                    October 2026
    understand what causes such spikes.  Our main hypothesis is that this
    happens when multiple nearby Wi-Fi networks operate on the same
    frequency or "channel", which causes collisons due to the hidden node
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 13]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
    problem.  This causes collisions and losses, to which Wi-Fi responses
    involves two leves of exponential back-off.
 
    We built a model to simulate this jitter by combining two generators:
 
    *  A random value r between 0 and 1 ms to model collision avoidance,
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 11]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
    *  A Poisson arrival model with lambda=1 providing the number N1 of
       short scale 1ms intervals to account for collision defferal and
@@ -657,6 +776,16 @@ Internet-Draft                  C4 Tests                    October 2026
    the jitter average increases to 12ms.  After another 2 seconds, data
    rate and jitter return to the original condition.
 
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 14]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
 3.4.3.  Wifi suspension trial
 
    The "Wi-Fi suspension" test simulates a connection experiencing
@@ -666,13 +795,6 @@ Internet-Draft                  C4 Tests                    October 2026
    to 0.  This model was developed before we got a better understanding
    of the Wi-Fi jitter.  It is obsolete, but we kept it as a test case
    anyhow.
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 12]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
 3.4.4.  Compete over bad Wi-Fi
 
@@ -700,8 +822,9 @@ Internet-Draft                  C4 Tests                    October 2026
    The "ECN" test simulates a 20 Mbps link, with an 80ms RTT, and a
    bottleneck buffer capacity corresponding to 1 BDP.
 
-   When using C4 we set the ECT1 marking, signaling support of L4S.  We
-   do not set these markings when using Cubic or BBR.
+   C4, Cubic and BBR mark their packets ECT(0), and are handled by the
+   classic queue of the AQM.  Only Prague marks its packets ECT(1),
+   signaling support of L4S.
 
 3.5.2.  Competition with other algorithms
 
@@ -712,6 +835,13 @@ Internet-Draft                  C4 Tests                    October 2026
    There are three variants of this test, with the background connection
    using either C4 (ecn_c4), Cubic (ecn_cubic) or BBR (ecn_bbr).
 
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 15]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
 3.6.  Handling of Multimedia Applications
 
    C4 is specifically designed to properly handle multimedia
@@ -720,15 +850,6 @@ Internet-Draft                  C4 Tests                    October 2026
 
    *  a simulated audio stream sending 80 bytes simulated audio segments
       every 20 ms.
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 13]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
    *  a simulated compressed video stream, sending 30 frames per second,
       organized as groups of 30 frames each starting with a 37500 bytes
@@ -765,6 +886,18 @@ Internet-Draft                  C4 Tests                    October 2026
    of frames, i.e. 5 seconds.  The measurements start 200ms after the
    start of the connection.
 
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 16]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
 3.6.2.  Media on 10 Mbps Connection (media10)
 
    The "media10" test verifies the handling of media on a 10 Mbps
@@ -778,13 +911,6 @@ Internet-Draft                  C4 Tests                    October 2026
    over time, simulating a 100Mbps connection with a 30ms RTT.  The test
    lasts for 20 video groups of frames, i.e. 20 seconds.  The
    measurements start 200ms after the start of the connection.
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 14]
-
-Internet-Draft                  C4 Tests                    October 2026
-
 
 3.6.4.  Media over varying RTT (media_short_long)
 
@@ -817,6 +943,17 @@ Internet-Draft                  C4 Tests                    October 2026
    video groups of frames, i.e. 5 seconds.  The measurements start 200ms
    after the start of the connection.
 
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 17]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
 3.6.7.  Media with Wi-Fi suspensions (media_ws)
 
    The "varying Wi-Fi" media test verifies that media performance does
@@ -834,14 +971,6 @@ Internet-Draft                  C4 Tests                    October 2026
    on a path managed using ECN/L4S.  The set up is similar to the "ECN"
    test discussed in Section 3.5.
 
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 15]
-
-Internet-Draft                  C4 Tests                    October 2026
-
-
 3.6.9.  Media with a congested feedback path (media_backload)
 
    The "media backload" test verifies the performance of media
@@ -852,6 +981,161 @@ Internet-Draft                  C4 Tests                    October 2026
    Cubic, the congestion window of this connection will grows steadily,
    building a queue and increasing the RTT values measured by the media
    connection.
+
+3.6.10.  Audio only with packet losses (audio_loss)
+
+   The other media tests mix audio and video.  This test only simulates
+   an audio stream, sending an 80 bytes datagram every 20ms for 30
+   seconds, over a 1 Mbps connection with a 100ms RTT.  Two packets are
+   dropped in a row after every 198 packets delivered, for a packet loss
+   rate of about 1% in each direction.  At such a low packet rate the
+   two losses amount to 3% of the 64 packets over which C4 computes the
+   loss rate, above the 2% threshold.  The test verifies that the
+   reaction to these losses does not delay the audio frames too much.
+   Datagrams are not repeated, so the latency is measured on the frames
+   that are received.
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 18]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+3.6.11.  Media with packet losses (media_loss)
+
+   The "media loss" test simulates audio and video over a 20Mbps
+   connection with a 40ms RTT.  As in the "audio loss" test, two packets
+   are dropped in a row after every 198 packets delivered, for a packet
+   loss rate of about 1% in each direction.  The test lasts for 30 video
+   groups of frames, i.e. 30 seconds.  The losses are not caused by
+   congestion, and the test verifies that they do not degrade the media
+   performance too much.
+
+3.6.12.  Application limited media tests
+
+   The media tests described above do not include long pauses or large
+   changes of the media rate.  In practice, real-time applications are
+   often "application limited": they send much less than the path
+   capacity, stop sending video for some time, or suddenly send much
+   more.  During the limited periods the congestion control algorithm
+   cannot measure the path capacity, and what it remembers may be out of
+   date when the application needs it.  The next tests verify the
+   behavior of C4 in these conditions.
+
+3.6.12.1.  Capacity drop during a video pause (media_pause_drop)
+
+   The "media pause drop" test simulates a 40 seconds call over a path
+   with a 40ms RTT.  The call includes audio and video for the first 10
+   seconds, only audio for the next 19 seconds, and then audio and video
+   again for 10 seconds.  The data rate of the path is set to 20Mbps,
+   and drops to 6Mbps after 20 seconds, when only audio is sent.
+
+   The goal is to verify that the video restarts properly although the
+   capacity measured before the pause is not available anymore.
+
+3.6.12.2.  Addition of a video layer (layer_up)
+
+   The "layer up" test simulates a 20 seconds call over a 20Mbps
+   connection with a 40ms RTT.  During the first 10 seconds, the call
+   includes audio and a low definition video that uses about 0.4Mbps.
+   It then switches to a high definition video that uses about 6Mbps and
+   starts with a 125000 bytes I-Frame.
+
+   The goal is to verify that the application can send more data without
+   excessive delays, although it did not use much of the path capacity
+   before.
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 19]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+3.6.12.3.  Audio with a very low data rate (audio_squeeze)
+
+   The "audio squeeze" test simulates an audio stream, sending an 80
+   bytes datagram every 20ms for 30 seconds over a 1Mbps connection with
+   a 50ms RTT.  After 10 seconds, the data rate of the path drops to
+   30kbps for 10 seconds, and then returns to 1Mbps.  The audio stream
+   requires 32kbps before counting the packet headers, so it does not
+   fit in the path capacity during these 10 seconds.  Some packets will
+   be lost.
+
+   The goal is to verify that the delays remain bounded when the path
+   capacity is too low, and that the audio returns to normal after that.
+   The latency is measured on the frames that are received.
+
+3.6.12.4.  Video starting over bad Wi-Fi (audio_video_wb)
+
+   The "audio video over bad Wi-Fi" test uses the same path
+   characteristics as the "bad Wi-Fi" media test: 20Mbps, base RTT of
+   2ms, and an average Wi-Fi jitter of 7ms.  The connection carries
+   audio for 40 seconds.  Video starts after 29 seconds, and lasts for
+   10 seconds.  The limits on delays apply to the audio and the
+   compressed video, not to the less compressed video.
+
+   The goal is to verify that the video can start without excessive
+   delays after a long period during which the connection only sent
+   audio and experienced jitter.
+
+3.6.12.5.  Video starting in competition with Cubic (audio_video_cubic)
+
+   The "audio video versus Cubic" test simulates a 40 seconds call over
+   a 20Mbps connection with a 40ms RTT.  The connection carries audio
+   for 40 seconds.  A background Cubic connection starts a 100MB
+   download after 20 seconds, and continues until the end of the test.
+   Video starts after 29 seconds, when the Cubic connection is using all
+   the available capacity, and lasts for 10 seconds.
+
+   The goal is to verify that the connection obtains enough capacity for
+   the video, about 3Mbps, when starting from the low data rate of audio
+   in competition with Cubic.  The delays include the queues built by
+   Cubic, up to 100ms.
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 20]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+3.6.12.6.  Four simultaneous calls (four_calls)
+
+   The "four calls" test simulates four media connections sharing a
+   15Mbps path with a 40ms RTT.  All connections use the same congestion
+   control algorithm.  The first one starts immediately, the three
+   others after 2 seconds.  Each call includes audio and video for 20
+   seconds.  The four calls require on average about 13Mbps, most of the
+   path capacity, and the I-Frames cause temporary congestion.  The
+   delays are measured on the first connection.  The limits on delays
+   apply to the audio and the compressed video, not to the less
+   compressed video.
+
+   The goal is to verify that application limited connections can share
+   a path without causing excessive delays.
 
 4.  Simulation results
 
@@ -881,9 +1165,6 @@ Internet-Draft                  C4 Tests                    October 2026
 
    Here the statistics for the network events test cases.
 
-5.2.  Reaction to network events
-
-   Here the statistics for the network events test cases.
 
 
 
@@ -892,557 +1173,670 @@ Internet-Draft                  C4 Tests                    October 2026
 
 
 
-
-Huitema, et al.           Expires 23 April 2027                [Page 16]
+Huitema, et al.           Expires 19 June 2027                 [Page 21]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-5.2.1.  average time for network events tests
+5.1.1.  average time for network events tests
 
-     +===============+==========+==========+==========+=============+
-     | average time  |       c4 |      bbr |    cubic | c4_draft-04 |
-     | for network   |          |          |          |             |
-     | events tests  |          |          |          |             |
-     +===============+==========+==========+==========+=============+
-     | alone         |  4637997 |  4689121 |  4476526 |     4502535 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_200     |  1145841 |  1218599 |  1115876 |     1120932 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_1_5M    | 21681915 | 21507264 | 21513019 |    21505342 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_512k    | 16283457 | 16176884 | 16224485 |    16173448 |
-     +---------------+----------+----------+----------+-------------+
-     | low_and_up    |  8034286 |  7511805 |  8069761 |     7568928 |
-     +---------------+----------+----------+----------+-------------+
-     | drop_and_back |  7913757 |  7649319 |  7581882 |     7549810 |
-     +---------------+----------+----------+----------+-------------+
-     | blackhole     |  5672040 |  5803503 |  5650972 |     5591990 |
-     +---------------+----------+----------+----------+-------------+
-     | short_long    | 17796792 | 42080755 | 21453915 |    17536760 |
-     +---------------+----------+----------+----------+-------------+
-     | satellite     |  7154694 |  7170091 |  6704245 |     6807132 |
-     +---------------+----------+----------+----------+-------------+
+    +================+========+========+========+==========+==========+
+    | average time   |      c4|     bbr|   cubic|     c4_1 | draft-05 |
+    | for network    |        |        |        |          |          |
+    | events tests   |        |        |        |          |          |
+    +================+========+========+========+==========+==========+
+    | alone          | 4588771| 4685125| 4470706|  4566914 |  4637997 |
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_200      | 1094803| 1218978| 1112747|  1100517 |  1145841 |
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_1_5M     |21747006|21509515|21504833| 21739674 | 21681915 |
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_512k     |16281645|16184192|16197378| 16285277 | 16283457 |
+    +----------------+--------+--------+--------+----------+----------+
+    | low_and_up     | 7554750| 7512288| 8027239|  7614557 |  8034286 |
+    +----------------+--------+--------+--------+----------+----------+
+    | staircase      |14800513|14886857|14927663|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | up_long_rtt    |16332533|15905040|19178661|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | false_up       | 8327352| 8250208| 7883659|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | drop_and_back  | 7507319| 7632787| 7581767|  7600876 |  7913757 |
+    +----------------+--------+--------+--------+----------+----------+
+    | blackhole      | 5655793| 5803783| 5803374|  5633094 |  5672040 |
+    +----------------+--------+--------+--------+----------+----------+
+    | short_long     |17465632|22877208|22305470| 17349401 | 17796792 |
+    +----------------+--------+--------+--------+----------+----------+
+    | satellite      | 6923889| 7116585| 6704246|  6899754 |  7154694 |
+    +----------------+--------+--------+--------+----------+----------+
+    | satellite_loss | 9899495|10237910|10307966| 10132144 |          |
+    +----------------+--------+--------+--------+----------+----------+
 
-                                 Table 1
+                                  Table 1
 
-5.2.2.  top 90% time for network events tests
+5.1.2.  top 90% time for network events tests
 
-     +===============+==========+==========+==========+=============+
-     | top 90% time  |       c4 |      bbr |    cubic | c4_draft-04 |
-     | for network   |          |          |          |             |
-     | events tests  |          |          |          |             |
-     +===============+==========+==========+==========+=============+
-     | alone         |  4906091 |  4724609 |  4502395 |     4561489 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_200     |  1193595 |  1218673 |  1116173 |     1186748 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_1_5M    | 21682246 | 21510873 | 21537688 |    21511156 |
-     +---------------+----------+----------+----------+-------------+
-     | alone_512k    | 16285709 | 16191787 | 16374860 |    16173943 |
-     +---------------+----------+----------+----------+-------------+
-     | low_and_up    |  8040922 |  7517150 |  8084588 |     7570219 |
-     +---------------+----------+----------+----------+-------------+
-     | drop_and_back |  7924271 |  7670620 |  7596371 |     7569623 |
-     +---------------+----------+----------+----------+-------------+
-     | blackhole     |  5672078 |  5805059 |  5654402 |     5592062 |
+    +================+========+========+========+==========+==========+
+    | top 90% time   |      c4|     bbr|   cubic|     c4_1 | draft-05 |
+    | for network    |        |        |        |          |          |
+    | events tests   |        |        |        |          |          |
+    +================+========+========+========+==========+==========+
+    | alone          | 4974512| 4694486| 4508682|  4650344 |  4906091 |
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_200      | 1104444| 1220513| 1113039|  1104125 |  1193595 |
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_1_5M     |21747840|21513388|21523492| 21740601 | 21682246 |
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 17]
+Huitema, et al.           Expires 19 June 2027                 [Page 22]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-     +---------------+----------+----------+----------+-------------+
-     | short_long    | 17798900 | 44361391 | 21547035 |    17538427 |
-     +---------------+----------+----------+----------+-------------+
-     | satellite     |  7157099 |  7170308 |  6704246 |     6807184 |
-     +---------------+----------+----------+----------+-------------+
+    +----------------+--------+--------+--------+----------+----------+
+    | alone_512k     |16282215|16211336|16221420| 16286440 | 16285709 |
+    +----------------+--------+--------+--------+----------+----------+
+    | low_and_up     | 7608482| 7517345| 8082173|  7611500 |  8040922 |
+    +----------------+--------+--------+--------+----------+----------+
+    | staircase      |14809739|14901149|14928258|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | up_long_rtt    |16511933|15906888|19180506|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | false_up       | 8379075| 8339685| 7884488|          |          |
+    +----------------+--------+--------+--------+----------+----------+
+    | drop_and_back  | 7510033| 7643248| 7596376|  7611930 |  7924271 |
+    +----------------+--------+--------+--------+----------+----------+
+    | blackhole      | 5656766| 5805065| 5804317|  5640899 |  5672078 |
+    +----------------+--------+--------+--------+----------+----------+
+    | short_long     |17618072|22886023|22316677| 17359404 | 17798900 |
+    +----------------+--------+--------+--------+----------+----------+
+    | satellite      | 6923919| 7118266| 6704246|  6899778 |  7157099 |
+    +----------------+--------+--------+--------+----------+----------+
+    | satellite_loss |10381862|10725704|10861988| 10881334 |          |
+    +----------------+--------+--------+--------+----------+----------+
 
-                                 Table 2
+                                  Table 2
 
-5.2.3.  average RTT for network events tests
+5.1.3.  average RTT for network events tests
 
-     +======================+========+========+========+=============+
-     | average RTT for      |     c4 |    bbr |  cubic | c4_draft-04 |
-     | network events tests |        |        |        |             |
-     +======================+========+========+========+=============+
-     | alone                |  94052 |  95441 | 127233 |      113628 |
-     +----------------------+--------+--------+--------+-------------+
-     | alone_200            |  56947 |  46022 |  54918 |       59296 |
-     +----------------------+--------+--------+--------+-------------+
-     | alone_1_5M           |  50668 |  64430 |  86178 |       92468 |
-     +----------------------+--------+--------+--------+-------------+
-     | alone_512k           |  62632 |  95935 |  95271 |       98346 |
-     +----------------------+--------+--------+--------+-------------+
-     | low_and_up           | 109615 | 116948 | 118071 |      109493 |
-     +----------------------+--------+--------+--------+-------------+
-     | drop_and_back        | 115077 | 120227 | 130108 |      119770 |
-     +----------------------+--------+--------+--------+-------------+
-     | blackhole            | 135412 | 148336 | 149068 |      140658 |
-     +----------------------+--------+--------+--------+-------------+
-     | short_long           | 195044 | 193616 | 300239 |      193251 |
-     +----------------------+--------+--------+--------+-------------+
-     | satellite            | 601388 | 706266 | 610161 |      601057 |
-     +----------------------+--------+--------+--------+-------------+
+     +================+========+========+========+========+==========+
+     | average RTT    |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+     | for network    |        |        |        |        |          |
+     | events tests   |        |        |        |        |          |
+     +================+========+========+========+========+==========+
+     | alone          |  93272 |  95065 | 128103 |  94508 |    94052 |
+     +----------------+--------+--------+--------+--------+----------+
+     | alone_200      |  43052 |  45802 |  56422 |  43005 |    56947 |
+     +----------------+--------+--------+--------+--------+----------+
+     | alone_1_5M     |  49236 |  64512 |  86494 |  49462 |    50668 |
+     +----------------+--------+--------+--------+--------+----------+
+     | alone_512k     |  66006 |  96151 |  94942 |  64775 |    62632 |
+     +----------------+--------+--------+--------+--------+----------+
+     | low_and_up     | 107470 | 117010 | 118972 | 109432 |   109615 |
+     +----------------+--------+--------+--------+--------+----------+
+     | staircase      |  85370 |  90112 |  91471 |        |          |
+     +----------------+--------+--------+--------+--------+----------+
+     | up_long_rtt    | 319203 | 334273 | 353210 |        |          |
+     +----------------+--------+--------+--------+--------+----------+
+     | false_up       | 102555 | 123181 | 112692 |        |          |
+     +----------------+--------+--------+--------+--------+----------+
+     | drop_and_back  | 116394 | 119646 | 130103 | 117604 |   115077 |
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 23]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+     +----------------+--------+--------+--------+--------+----------+
+     | blackhole      | 118591 | 148217 | 103461 | 139598 |   135412 |
+     +----------------+--------+--------+--------+--------+----------+
+     | short_long     | 192598 | 217631 | 301877 | 192441 |   195044 |
+     +----------------+--------+--------+--------+--------+----------+
+     | satellite      | 615902 | 726814 | 610161 | 615642 |   601388 |
+     +----------------+--------+--------+--------+--------+----------+
+     | satellite_loss | 602946 | 639529 | 603517 | 602698 |          |
+     +----------------+--------+--------+--------+--------+----------+
 
                                   Table 3
 
-5.2.4.  top 90% of RTT + standard deviation for network events tests
+5.1.4.  top 90% of RTT + standard deviation for network events tests
 
-    +========================+========+========+========+=============+
-    | top 90% of RTT +       |     c4 |    bbr |  cubic | c4_draft-04 |
-    | standard deviation for |        |        |        |             |
-    | network events tests   |        |        |        |             |
-    +========================+========+========+========+=============+
-    | alone                  | 112001 | 107461 | 168048 |      142636 |
-    +------------------------+--------+--------+--------+-------------+
-    | alone_200              |  83970 |  57616 |  72160 |       88089 |
-    +------------------------+--------+--------+--------+-------------+
-    | alone_1_5M             |  59744 |  75586 |  90860 |       96658 |
-    +------------------------+--------+--------+--------+-------------+
+   +====================+========+========+========+========+==========+
+   | top 90% of RTT     |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+   | + standard         |        |        |        |        |          |
+   | deviation for      |        |        |        |        |          |
+   | network events     |        |        |        |        |          |
+   | tests              |        |        |        |        |          |
+   +====================+========+========+========+========+==========+
+   | alone              | 110920 | 107429 | 168021 | 111967 |   112001 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | alone_200          |  51797 |  57380 |  74469 |  51439 |    83970 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | alone_1_5M         |  54041 |  75588 |  90865 |  54506 |    59744 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | alone_512k         |  79512 | 103832 | 105800 |  78918 |    73775 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | low_and_up         | 126242 | 134680 | 147281 | 127937 |   128064 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | staircase          |  97258 | 107200 | 109965 |        |          |
+   +--------------------+--------+--------+--------+--------+----------+
+   | up_long_rtt        | 366399 | 392727 | 429712 |        |          |
+   +--------------------+--------+--------+--------+--------+----------+
+   | false_up           | 127452 | 157085 | 137620 |        |          |
+   +--------------------+--------+--------+--------+--------+----------+
+   | drop_and_back      | 142252 | 148780 | 161216 | 143536 |   139505 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | blackhole          | 419953 | 502007 | 256356 | 475526 |   460294 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | short_long         | 233230 | 272227 | 406634 | 232511 |   234671 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | satellite          | 652455 | 896697 | 621271 | 650082 |   602614 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | satellite_loss     | 616646 | 703990 | 609380 | 616074 |          |
+   +--------------------+--------+--------+--------+--------+----------+
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 18]
+
+Huitema, et al.           Expires 19 June 2027                 [Page 24]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
-
-    | alone_512k             |  73775 | 103452 | 106089 |      105400 |
-    +------------------------+--------+--------+--------+-------------+
-    | low_and_up             | 128064 | 134441 | 145844 |      127962 |
-    +------------------------+--------+--------+--------+-------------+
-    | drop_and_back          | 139505 | 150495 | 161227 |      153647 |
-    +------------------------+--------+--------+--------+-------------+
-    | blackhole              | 460294 | 502570 | 451075 |      479784 |
-    +------------------------+--------+--------+--------+-------------+
-    | short_long             | 234671 | 232694 | 410060 |      230002 |
-    +------------------------+--------+--------+--------+-------------+
-    | satellite              | 602614 | 845436 | 621273 |      602375 |
-    +------------------------+--------+--------+--------+-------------+
 
                                   Table 4
 
-5.3.  Competition
+5.1.5.  average packet loss rate for network events tests
+
+   +=====================+=======+========+========+=======+==========+
+   | average packet loss |    c4 |    bbr |  cubic |  c4_1 | draft-05 |
+   | rate for network    |       |        |        |       |          |
+   | events tests        |       |        |        |       |          |
+   +=====================+=======+========+========+=======+==========+
+   | alone               | 0.57% |  1.99% |  2.72% | 0.54% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | alone_200           |  0.0% |   0.0% |  2.98% |  0.0% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | alone_1_5M          | 0.52% |  0.55% | 10.22% | 0.52% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | alone_512k          | 2.62% | 21.14% | 20.52% | 2.85% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | low_and_up          | 0.32% |  0.97% |  2.73% | 1.25% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | staircase           |  0.1% |  0.57% |  0.77% |       |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | up_long_rtt         | 0.01% |  1.63% |  0.24% |       |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | false_up            | 2.29% |  6.21% |  1.59% |       |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | drop_and_back       | 2.89% |  5.83% |  7.77% | 4.19% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | blackhole           | 0.07% |  1.27% |  1.24% | 0.07% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | short_long          | 0.01% |  0.13% |  1.88% | 0.01% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | satellite           |  0.0% |  6.42% |   0.0% |  0.0% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+   | satellite_loss      | 0.99% |  0.99% |  0.99% | 0.99% |          |
+   +---------------------+-------+--------+--------+-------+----------+
+
+                                 Table 5
+
+5.2.  Competition
 
    Here the statistics for the compete test cases.
 
-5.3.1.  average time for compete tests
-
-    +==================+==========+==========+==========+=============+
-    | average time for |       c4 |      bbr |    cubic | c4_draft-04 |
-    | compete tests    |          |          |          |             |
-    +==================+==========+==========+==========+=============+
-    | vs_bbr           |  2768730 |  4480386 |  2710457 |     2817345 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4            |  4961834 |  6307900 |  4307723 |     4349648 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic         |  4067022 |  6999001 |  5846835 |     3418203 |
-    +------------------+----------+----------+----------+-------------+
-    | after_c4         |  6216225 |  6907758 |  6961798 |     6599569 |
-    +------------------+----------+----------+----------+-------------+
-    | before_c4        |  2699634 |  3063520 |  2488607 |     2633286 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4_lg         | 21411570 | 21131629 | 23547764 |    21024837 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4_lg2        | 21184515 | 21153080 | 21638712 |    20961838 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_bbr_lg        | 17050469 | 21348475 | 15267288 |    15608340 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_bbr_lg2       | 17548233 | 20431875 | 22158986 |    16501414 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic_lg      | 18665679 | 21218334 | 21175277 |    17942252 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic_lg2     | 16228274 | 15856559 | 20942576 |    17076722 |
-    +------------------+----------+----------+----------+-------------+
 
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 19]
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 25]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-                                  Table 5
+5.2.1.  average time for compete tests
 
-5.3.2.  top 90% time for compete tests
-
-    +==================+==========+==========+==========+=============+
-    | top 90% time for |       c4 |      bbr |    cubic | c4_draft-04 |
-    | compete tests    |          |          |          |             |
-    +==================+==========+==========+==========+=============+
-    | vs_bbr           |  2777054 |  4561853 |  2715758 |     2821436 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4            |  5636359 |  6905450 |  4554841 |     4521899 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic         |  4494984 |  7028329 |  6129052 |     3787691 |
-    +------------------+----------+----------+----------+-------------+
-    | after_c4         |  6366914 |  6980237 |  7190470 |     6743285 |
-    +------------------+----------+----------+----------+-------------+
-    | before_c4        |  2844430 |  3213300 |  2513886 |     2734795 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4_lg         | 21584135 | 21354591 | 24412209 |    21132908 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_c4_lg2        | 21244879 | 21310222 | 21894728 |    21040360 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_bbr_lg        | 20844030 | 21449486 | 14879493 |    15857330 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_bbr_lg2       | 18244846 | 21336509 | 22520144 |    16599500 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic_lg      | 19640302 | 21412469 | 21953566 |    20324018 |
-    +------------------+----------+----------+----------+-------------+
-    | vs_cubic_lg2     | 17724897 | 16019731 | 21125242 |    17505908 |
-    +------------------+----------+----------+----------+-------------+
+    +==============+========+========+==========+==========+==========+
+    | average time |      c4|     bbr|    cubic |     c4_1 | draft-05 |
+    | for compete  |        |        |          |          |          |
+    | tests        |        |        |          |          |          |
+    +==============+========+========+==========+==========+==========+
+    | vs_bbr       | 3129938| 4645169|  2763263 |  2955329 |  2768730 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4        | 4381734| 6351619|  5213009 |  4378540 |  4961834 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic     | 4079161| 6719451|  4630641 |  3611703 |  4067022 |
+    +--------------+--------+--------+----------+----------+----------+
+    | after_c4     | 6162387| 6706323|  8222275 |  5320080 |  6216225 |
+    +--------------+--------+--------+----------+----------+----------+
+    | before_c4    | 2675805| 3111032|  3066982 |  2689670 |  2699634 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4_lg     |20955604|21081363| 23387311 | 21076011 | 21411570 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4_lg2    |20786930|20636237| 21895843 | 20952145 | 21184515 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_bbr_lg    |19879191|21439672| 23995723 | 19160944 | 17050469 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_bbr_lg2   |19576664|18678836| 22203387 | 20831542 | 17548233 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic_lg  |18172513|20924293| 21043685 | 17095530 | 18665679 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic_lg2 |15848630|15831814| 20907192 | 15748889 | 16228274 |
+    +--------------+--------+--------+----------+----------+----------+
+    | cubic_leaves |15973832|16304886| 16363252 |          |          |
+    +--------------+--------+--------+----------+----------+----------+
 
                                   Table 6
 
-5.3.3.  average RTT for compete tests
+5.2.2.  top 90% time for compete tests
 
-       +=================+========+========+========+=============+
-       | average RTT for |     c4 |    bbr |  cubic | c4_draft-04 |
-       | compete tests   |        |        |        |             |
-       +=================+========+========+========+=============+
-       | vs_bbr          | 124492 | 125857 | 123340 |      104812 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_c4           | 113430 | 124494 | 132850 |      114721 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_cubic        | 129619 | 109457 | 139598 |      136494 |
-       +-----------------+--------+--------+--------+-------------+
-       | after_c4        | 116592 | 108393 | 112248 |      115545 |
-       +-----------------+--------+--------+--------+-------------+
-       | before_c4       |  67717 |  71186 |  74193 |       76660 |
-
+    +==============+========+========+==========+==========+==========+
+    | top 90% time |      c4|     bbr|    cubic |     c4_1 | draft-05 |
+    | for compete  |        |        |          |          |          |
+    | tests        |        |        |          |          |          |
+    +==============+========+========+==========+==========+==========+
+    | vs_bbr       | 3392915| 5480879|  2952190 |  3018668 |  2777054 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4        | 4867823| 6747874|  6899101 |  4671162 |  5636359 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic     | 4769982| 6985815|  6201707 |  3671581 |  4494984 |
+    +--------------+--------+--------+----------+----------+----------+
+    | after_c4     | 7056523| 6934010|  9564371 |  5730580 |  6366914 |
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 20]
+
+Huitema, et al.           Expires 19 June 2027                 [Page 26]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-       +-----------------+--------+--------+--------+-------------+
-       | vs_c4_lg        | 106806 | 110220 | 113787 |      113389 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_c4_lg2       | 118146 | 121168 | 108526 |      124713 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_bbr_lg       | 135313 | 122449 | 141964 |      117425 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_bbr_lg2      | 121214 | 128986 | 112559 |      121149 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_cubic_lg     | 130672 |  91606 | 125410 |      135951 |
-       +-----------------+--------+--------+--------+-------------+
-       | vs_cubic_lg2    | 124708 | 129258 | 132612 |      126129 |
-       +-----------------+--------+--------+--------+-------------+
+    +--------------+--------+--------+----------+----------+----------+
+    | before_c4    | 2965624| 3405638|  3433829 |  2748745 |  2844430 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4_lg     |21065474|21226424| 24527538 | 21158172 | 21584135 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_c4_lg2    |21056665|21375815| 22366106 | 21149786 | 21244879 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_bbr_lg    |21112004|21592133| 25170349 | 21122207 | 20844030 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_bbr_lg2   |21091162|21251813| 22619375 | 21194332 | 18244846 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic_lg  |20229175|21109222| 21553098 | 17613993 | 19640302 |
+    +--------------+--------+--------+----------+----------+----------+
+    | vs_cubic_lg2 |16461093|16112999| 21107026 | 15889239 | 17724897 |
+    +--------------+--------+--------+----------+----------+----------+
+    | cubic_leaves |16075342|16444721| 17098080 |          |          |
+    +--------------+--------+--------+----------+----------+----------+
 
-                                 Table 7
+                                  Table 7
 
-5.3.4.  top 90% of RTT + standard deviation for compete tests
+5.2.3.  average RTT for compete tests
 
-      +====================+========+========+========+=============+
-      | top 90% of RTT +   |     c4 |    bbr |  cubic | c4_draft-04 |
-      | standard deviation |        |        |        |             |
-      | for compete tests  |        |        |        |             |
-      +====================+========+========+========+=============+
-      | vs_bbr             | 154005 | 156725 | 147826 |      128620 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_c4              | 152185 | 159709 | 155513 |      146435 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_cubic           | 152658 | 137259 | 159758 |      161246 |
-      +--------------------+--------+--------+--------+-------------+
-      | after_c4           | 148189 | 146770 | 141204 |      146628 |
-      +--------------------+--------+--------+--------+-------------+
-      | before_c4          | 107023 |  97903 |  99392 |      108898 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_c4_lg           | 142532 | 149248 | 147244 |      146006 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_c4_lg2          | 151239 | 152982 | 137156 |      158239 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_bbr_lg          | 161934 | 156472 | 160010 |      142672 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_bbr_lg2         | 150952 | 155650 | 143578 |      147234 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_cubic_lg        | 152277 | 113509 | 159776 |      151416 |
-      +--------------------+--------+--------+--------+-------------+
-      | vs_cubic_lg2       | 150050 | 150889 | 159134 |      146915 |
-      +--------------------+--------+--------+--------+-------------+
-
-                                  Table 8
+    +=================+========+========+========+========+==========+
+    | average RTT for |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+    | compete tests   |        |        |        |        |          |
+    +=================+========+========+========+========+==========+
+    | vs_bbr          | 106529 | 128831 | 125124 | 105397 |   124492 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_c4           | 112225 | 122457 | 131259 | 113473 |   113430 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_cubic        | 130987 | 120559 | 132515 | 133483 |   129619 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | after_c4        | 126344 | 126534 | 114208 | 123031 |   116592 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | before_c4       |  73717 |  73099 |  76994 |  69807 |    67717 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_c4_lg        | 115196 | 107254 | 116690 | 115312 |   106806 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_c4_lg2       | 118622 | 126039 | 110939 | 115385 |   118146 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_bbr_lg       | 129702 | 122838 | 123163 | 132254 |   135313 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_bbr_lg2      | 125308 | 128923 | 112360 | 120331 |   121214 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_cubic_lg     | 131378 | 115731 | 129154 | 132225 |   130672 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | vs_cubic_lg2    | 126334 | 129151 | 131819 | 127220 |   124708 |
+    +-----------------+--------+--------+--------+--------+----------+
 
 
 
-
-Huitema, et al.           Expires 23 April 2027                [Page 21]
+Huitema, et al.           Expires 19 June 2027                 [Page 27]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-5.3.5.  average load for compete tests
+    | cubic_leaves    | 106644 |  88433 | 117888 |        |          |
+    +-----------------+--------+--------+--------+--------+----------+
 
-   +================================+=====+=====+=======+=============+
-   | average load for compete tests |  c4 | bbr | cubic | c4_draft-04 |
-   +================================+=====+=====+=======+=============+
-   | vs_bbr                         | 81% | 47% |   82% |         78% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4                          | 46% | 30% |   54% |         51% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic                       | 52% | 14% |   36% |         65% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | after_c4                       | 38% | 21% |   29% |         35% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | before_c4                      | 60% | 53% |   63% |         61% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4_lg                       | 48% | 41% |   41% |         52% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4_lg2                      | 52% | 55% |   39% |         55% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_bbr_lg                      | 75% | 49% |   83% |         80% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_bbr_lg2                     | 71% | 61% |   28% |         75% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic_lg                    | 66% | 14% |   45% |         70% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic_lg2                   | 77% | 79% |   55% |         72% |
-   +--------------------------------+-----+-----+-------+-------------+
+                                 Table 8
 
-                                 Table 9
+5.2.4.  top 90% of RTT + standard deviation for compete tests
 
-5.3.6.  top 90% load for compete tests
+   +====================+========+========+========+========+==========+
+   | top 90% of RTT     |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+   | + standard         |        |        |        |        |          |
+   | deviation for      |        |        |        |        |          |
+   | compete tests      |        |        |        |        |          |
+   +====================+========+========+========+========+==========+
+   | vs_bbr             | 141812 | 162599 | 158854 | 133658 |   154005 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_c4              | 148731 | 158359 | 158627 | 144842 |   152185 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_cubic           | 157542 | 154273 | 162852 | 159405 |   152658 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | after_c4           | 159723 | 161185 | 153695 | 157426 |   148189 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | before_c4          | 109696 | 105524 | 109662 | 104193 |   107023 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_c4_lg           | 152511 | 144693 | 150500 | 148898 |   142532 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_c4_lg2          | 150415 | 153673 | 141049 | 147158 |   151239 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_bbr_lg          | 160649 | 160037 | 154656 | 161562 |   161934 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_bbr_lg2         | 153919 | 155683 | 143394 | 151059 |   150952 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_cubic_lg        | 152575 | 153000 | 165600 | 152045 |   152277 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | vs_cubic_lg2       | 150462 | 151559 | 159135 | 151332 |   150050 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | cubic_leaves       | 146913 | 109574 | 156823 |        |          |
+   +--------------------+--------+--------+--------+--------+----------+
 
-   +================================+=====+=====+=======+=============+
-   | top 90% load for compete tests |  c4 | bbr | cubic | c4_draft-04 |
-   +================================+=====+=====+=======+=============+
-   | vs_bbr                         | 82% | 48% |   82% |         78% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4                          | 49% | 36% |   60% |         52% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic                       | 53% | 15% |   39% |         70% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | after_c4                       | 40% | 23% |   30% |         36% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | before_c4                      | 62% | 56% |   65% |         65% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4_lg                       | 55% | 54% |   46% |         54% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_c4_lg2                      | 53% | 58% |   41% |         58% |
+                                  Table 9
 
+5.2.5.  average load for compete tests
+
+        +==================+=====+=====+=======+======+==========+
+        | average load for |  c4 | bbr | cubic | c4_1 | draft-05 |
+        | compete tests    |     |     |       |      |          |
+        +==================+=====+=====+=======+======+==========+
+        | vs_bbr           | 69% | 47% |   81% |  71% |      81% |
+        +------------------+-----+-----+-------+------+----------+
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 22]
+
+Huitema, et al.           Expires 19 June 2027                 [Page 28]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_bbr_lg                      | 83% | 50% |   85% |         81% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_bbr_lg2                     | 74% | 69% |   32% |         76% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic_lg                    | 69% | 15% |   50% |         78% |
-   +--------------------------------+-----+-----+-------+-------------+
-   | vs_cubic_lg2                   | 81% | 80% |   58% |         74% |
-   +--------------------------------+-----+-----+-------+-------------+
+        | vs_c4            | 49% | 31% |   47% |  48% |      46% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic         | 54% | 21% |   50% |  59% |      52% |
+        +------------------+-----+-----+-------+------+----------+
+        | after_c4         | 37% | 29% |   26% |  46% |      38% |
+        +------------------+-----+-----+-------+------+----------+
+        | before_c4        | 61% | 52% |   50% |  62% |      60% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_c4_lg         | 51% | 38% |   36% |  50% |      48% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_c4_lg2        | 58% | 60% |   40% |  58% |      52% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_bbr_lg        | 62% | 49% |   53% |  65% |      75% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_bbr_lg2       | 63% | 67% |   25% |  57% |      71% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic_lg      | 69% | 42% |   50% |  72% |      66% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic_lg2     | 78% | 79% |   54% |  79% |      77% |
+        +------------------+-----+-----+-------+------+----------+
+        | cubic_leaves     | 62% | 19% |   50% |      |          |
+        +------------------+-----+-----+-------+------+----------+
 
                                  Table 10
 
-5.4.  Buffer bloat
+5.2.6.  top 90% load for compete tests
 
-   Here the statistics for the buffer bloat test cases.
-
-5.4.1.  average time for buffer bloat tests
-
-   +====================+==========+==========+==========+=============+
-   | average time       |       c4 |      bbr |    cubic | c4_draft-04 |
-   | for buffer         |          |          |          |             |
-   | bloat tests        |          |          |          |             |
-   +====================+==========+==========+==========+=============+
-   | bbloat             | 12794681 | 12995007 | 12622707 |    12642775 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_c4          | 20994353 | 21363775 | 20716793 |    20935286 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_bbr         | 14881484 | 21328671 | 13942815 |    15320599 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_cubic       | 20660588 | 21588464 | 20716807 |    20736042 |
-   +--------------------+----------+----------+----------+-------------+
-
-                                  Table 11
-
-5.4.2.  top 90% time for buffer bloat tests
-
-   +====================+==========+==========+==========+=============+
-   | top 90% time       |       c4 |      bbr |    cubic | c4_draft-04 |
-   | for buffer         |          |          |          |             |
-   | bloat tests        |          |          |          |             |
-   +====================+==========+==========+==========+=============+
-   | bbloat             | 12794853 | 12995526 | 12623909 |    12645052 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_c4          | 21067518 | 21570439 | 20716848 |    21006655 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_bbr         | 14946487 | 21416699 | 13990176 |    15431313 |
-   +--------------------+----------+----------+----------+-------------+
-   | bbloat_cubic       | 20718563 | 21733982 | 20716830 |    20761314 |
+        +==================+=====+=====+=======+======+==========+
+        | top 90% load for |  c4 | bbr | cubic | c4_1 | draft-05 |
+        | compete tests    |     |     |       |      |          |
+        +==================+=====+=====+=======+======+==========+
+        | vs_bbr           | 75% | 55% |   86% |  73% |      82% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_c4            | 55% | 38% |   62% |  50% |      49% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic         | 64% | 28% |   67% |  60% |      53% |
+        +------------------+-----+-----+-------+------+----------+
+        | after_c4         | 46% | 34% |   35% |  49% |      40% |
+        +------------------+-----+-----+-------+------+----------+
+        | before_c4        | 71% | 58% |   58% |  66% |      62% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_c4_lg         | 55% | 46% |   42% |  52% |      55% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_c4_lg2        | 61% | 67% |   46% |  61% |      53% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_bbr_lg        | 70% | 55% |   58% |  71% |      83% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_bbr_lg2       | 72% | 75% |   27% |  61% |      74% |
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 23]
+Huitema, et al.           Expires 19 June 2027                 [Page 29]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-   +--------------------+----------+----------+----------+-------------+
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic_lg      | 78% | 57% |   56% |  75% |      69% |
+        +------------------+-----+-----+-------+------+----------+
+        | vs_cubic_lg2     | 82% | 81% |   57% |  81% |      81% |
+        +------------------+-----+-----+-------+------+----------+
+        | cubic_leaves     | 76% | 25% |   64% |      |          |
+        +------------------+-----+-----+-------+------+----------+
+
+                                 Table 11
+
+5.2.7.  average packet loss rate for compete tests
+
+   +========================+=======+=======+=======+=======+==========+
+   | average packet         |    c4 |   bbr | cubic |  c4_1 | draft-05 |
+   | loss rate for          |       |       |       |       |          |
+   | compete tests          |       |       |       |       |          |
+   +========================+=======+=======+=======+=======+==========+
+   | vs_bbr                 |  0.9% | 2.11% | 4.58% | 0.19% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_c4                  | 2.22% | 2.05% | 9.14% | 1.41% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_cubic               | 2.63% |  1.1% | 3.22% | 1.12% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | after_c4               | 4.84% | 3.56% | 5.15% | 5.46% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | before_c4              | 4.91% | 1.42% | 4.43% | 6.19% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_c4_lg               | 1.59% | 1.18% | 2.35% | 1.23% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_c4_lg2              | 2.82% | 3.34% | 2.75% | 2.79% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_bbr_lg              | 1.87% | 1.72% | 1.45% | 1.51% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_bbr_lg2             | 2.34% |  2.2% |  3.4% |  2.2% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_cubic_lg            |  0.6% | 0.39% |  0.8% | 0.22% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | vs_cubic_lg2           | 0.95% | 1.15% | 2.39% | 1.02% |          |
+   +------------------------+-------+-------+-------+-------+----------+
+   | cubic_leaves           | 0.51% | 0.19% | 0.93% |       |          |
+   +------------------------+-------+-------+-------+-------+----------+
 
                                   Table 12
 
-5.4.3.  average RTT for buffer bloat tests
+5.3.  Buffer bloat
 
-      +====================+========+========+========+=============+
-      | average RTT for    |     c4 |    bbr |  cubic | c4_draft-04 |
-      | buffer bloat tests |        |        |        |             |
-      +====================+========+========+========+=============+
-      | bbloat             |  91531 |  84840 | 182687 |      113442 |
-      +--------------------+--------+--------+--------+-------------+
-      | bbloat_c4          | 183026 |  99654 | 692469 |      232427 |
-      +--------------------+--------+--------+--------+-------------+
-      | bbloat_bbr         | 168268 | 125759 | 233068 |      132447 |
-      +--------------------+--------+--------+--------+-------------+
-      | bbloat_cubic       | 712963 |  93024 | 635463 |      551412 |
-      +--------------------+--------+--------+--------+-------------+
+   Here the statistics for the buffer bloat test cases.
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 30]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+5.3.1.  average time for buffer bloat tests
+
+    +==============+========+========+==========+==========+==========+
+    | average time |      c4|     bbr|    cubic |     c4_1 | draft-05 |
+    | for buffer   |        |        |          |          |          |
+    | bloat tests  |        |        |          |          |          |
+    +==============+========+========+==========+==========+==========+
+    | bbloat       |12856816|12995204| 12618451 | 12781855 | 12794681 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_c4    |20878182|21143975| 20370051 | 20925065 | 20994353 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_bbr   |19510607|21243315| 15875572 | 17838825 | 14881484 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_cubic |20921751|21136464| 20705738 | 20985400 | 20660588 |
+    +--------------+--------+--------+----------+----------+----------+
 
                                   Table 13
 
-5.4.4.  top 90% of RTT + standard deviation for buffer bloat tests
+5.3.2.  top 90% time for buffer bloat tests
 
-   +========================+=========+========+========+=============+
-   | top 90% of RTT +       |      c4 |    bbr |  cubic | c4_draft-04 |
-   | standard deviation for |         |        |        |             |
-   | buffer bloat tests     |         |        |        |             |
-   +========================+=========+========+========+=============+
-   | bbloat                 |  137063 |  96518 | 266072 |      158066 |
-   +------------------------+---------+--------+--------+-------------+
-   | bbloat_c4              |  292289 | 146757 | 979722 |      361518 |
-   +------------------------+---------+--------+--------+-------------+
-   | bbloat_bbr             |  220249 | 166261 | 349477 |      160200 |
-   +------------------------+---------+--------+--------+-------------+
-   | bbloat_cubic           | 1068247 | 122959 | 999167 |      860075 |
-   +------------------------+---------+--------+--------+-------------+
+    +==============+========+========+==========+==========+==========+
+    | top 90% time |      c4|     bbr|    cubic |     c4_1 | draft-05 |
+    | for buffer   |        |        |          |          |          |
+    | bloat tests  |        |        |          |          |          |
+    +==============+========+========+==========+==========+==========+
+    | bbloat       |12864407|12995599| 12619003 | 12782413 | 12794853 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_c4    |21007806|21437147| 20735280 | 21013989 | 21067518 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_bbr   |20760843|21363500| 16602799 | 18324203 | 14946487 |
+    +--------------+--------+--------+----------+----------+----------+
+    | bbloat_cubic |21103021|21240504| 20735234 | 21034810 | 20718563 |
+    +--------------+--------+--------+----------+----------+----------+
 
-                                 Table 14
+                                  Table 14
 
-5.4.5.  average load for buffer bloat tests
+5.3.3.  average RTT for buffer bloat tests
 
-         +====================+=====+=====+=======+=============+
-         | average load for   |  c4 | bbr | cubic | c4_draft-04 |
-         | buffer bloat tests |     |     |       |             |
-         +====================+=====+=====+=======+=============+
-         | bbloat             | 97% | 95% |   98% |         98% |
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_c4          | 50% | 15% |   31% |         50% |
+   +====================+========+========+========+========+==========+
+   | average RTT        |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+   | for buffer         |        |        |        |        |          |
+   | bloat tests        |        |        |        |        |          |
+   +====================+========+========+========+========+==========+
+   | bbloat             |  82095 |  84839 | 183751 |  82053 |    91531 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | bbloat_c4          | 249865 | 144439 | 628644 | 177777 |   183026 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | bbloat_bbr         | 284627 | 142561 | 298493 | 269501 |   168268 |
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 24]
+Huitema, et al.           Expires 19 June 2027                 [Page 31]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_bbr         | 83% | 49% |   89% |         81% |
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_cubic       | 61% | 12% |   48% |         58% |
-         +--------------------+-----+-----+-------+-------------+
+   +--------------------+--------+--------+--------+--------+----------+
+   | bbloat_cubic       | 313725 | 110264 | 665062 | 287392 |   712963 |
+   +--------------------+--------+--------+--------+--------+----------+
 
-                                 Table 15
+                                  Table 15
 
-5.4.6.  top 90% load for buffer bloat tests
+5.3.4.  top 90% of RTT + standard deviation for buffer bloat tests
 
-         +====================+=====+=====+=======+=============+
-         | top 90% load for   |  c4 | bbr | cubic | c4_draft-04 |
-         | buffer bloat tests |     |     |       |             |
-         +====================+=====+=====+=======+=============+
-         | bbloat             | 97% | 95% |   98% |         98% |
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_c4          | 52% | 16% |   32% |         53% |
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_bbr         | 84% | 50% |   89% |         82% |
-         +--------------------+-----+-----+-------+-------------+
-         | bbloat_cubic       | 61% | 12% |   49% |         58% |
-         +--------------------+-----+-----+-------+-------------+
+    +================+========+========+=========+========+==========+
+    | top 90% of RTT |     c4 |    bbr |   cubic |   c4_1 | draft-05 |
+    | + standard     |        |        |         |        |          |
+    | deviation for  |        |        |         |        |          |
+    | buffer bloat   |        |        |         |        |          |
+    | tests          |        |        |         |        |          |
+    +================+========+========+=========+========+==========+
+    | bbloat         |  88499 |  96517 |  267323 |  88156 |   137063 |
+    +----------------+--------+--------+---------+--------+----------+
+    | bbloat_c4      | 529179 | 289302 | 1070025 | 301165 |   292289 |
+    +----------------+--------+--------+---------+--------+----------+
+    | bbloat_bbr     | 524019 | 205254 |  535765 | 472311 |   220249 |
+    +----------------+--------+--------+---------+--------+----------+
+    | bbloat_cubic   | 831679 | 196460 | 1336372 | 521176 |  1068247 |
+    +----------------+--------+--------+---------+--------+----------+
 
                                  Table 16
 
-5.5.  Wi-Fi
+5.3.5.  average load for buffer bloat tests
 
-   Here the statistics for the wifi test cases.
-
-5.5.1.  average time for wifi tests
-
-    +=================+==========+==========+==========+=============+
-    | average time    |       c4 |      bbr |    cubic | c4_draft-04 |
-    | for wifi tests  |          |          |          |             |
-    +=================+==========+==========+==========+=============+
-    | wifi_bad        |  3572565 |  5276858 |  4077668 |     4070606 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_fade       |  5064452 |  5416055 |  5336618 |     5073239 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_suspension |  4581278 |  4612549 |  4594461 |     4564955 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_bbr    |  7136154 |  8315633 |  6790172 |     7065591 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_c4     | 10813913 | 12025900 | 11507645 |     8664120 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_cubic  |  9000711 | 10625081 | 10639380 |     8649554 |
-    +-----------------+----------+----------+----------+-------------+
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 25]
-
-Internet-Draft                  C4 Tests                    October 2026
-
+       +====================+=====+=====+=======+======+==========+
+       | average load for   |  c4 | bbr | cubic | c4_1 | draft-05 |
+       | buffer bloat tests |     |     |       |      |          |
+       +====================+=====+=====+=======+======+==========+
+       | bbloat             | 96% | 95% |   98% |  97% |      97% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_c4          | 51% | 34% |   56% |  49% |      50% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_bbr         | 64% | 49% |   79% |  70% |      83% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_cubic       | 49% | 20% |   55% |  48% |      61% |
+       +--------------------+-----+-----+-------+------+----------+
 
                                  Table 17
 
-5.5.2.  top 90% time for wifi tests
 
-    +=================+==========+==========+==========+=============+
-    | top 90% time    |       c4 |      bbr |    cubic | c4_draft-04 |
-    | for wifi tests  |          |          |          |             |
-    +=================+==========+==========+==========+=============+
-    | wifi_bad        |  3793102 |  6767611 |  4362647 |     4530282 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_fade       |  5291851 |  5681330 |  5535374 |     5357776 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_suspension |  4580858 |  4613000 |  4597003 |     4574186 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_bbr    | 11125580 | 12430498 | 12815995 |    10736818 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_c4     | 11991545 | 12674921 | 13075119 |    11249655 |
-    +-----------------+----------+----------+----------+-------------+
-    | wifi_bad_cubic  | 11966921 | 12419749 | 13566122 |    11250821 |
-    +-----------------+----------+----------+----------+-------------+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 32]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+5.3.6.  top 90% load for buffer bloat tests
+
+       +====================+=====+=====+=======+======+==========+
+       | top 90% load for   |  c4 | bbr | cubic | c4_1 | draft-05 |
+       | buffer bloat tests |     |     |       |      |          |
+       +====================+=====+=====+=======+======+==========+
+       | bbloat             | 96% | 95% |   98% |  97% |      97% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_c4          | 55% | 38% |   64% |  51% |      52% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_bbr         | 68% | 54% |   82% |  72% |      84% |
+       +--------------------+-----+-----+-------+------+----------+
+       | bbloat_cubic       | 56% | 25% |   64% |  48% |      61% |
+       +--------------------+-----+-----+-------+------+----------+
 
                                  Table 18
 
-5.5.3.  average RTT for wifi tests
+5.3.7.  average packet loss rate for buffer bloat tests
 
-       +=================+========+========+========+=============+
-       | average RTT for |     c4 |    bbr |  cubic | c4_draft-04 |
-       | wifi tests      |        |        |        |             |
-       +=================+========+========+========+=============+
-       | wifi_bad        | 146549 |  65609 |  92618 |      109023 |
-       +-----------------+--------+--------+--------+-------------+
-       | wifi_fade       | 140240 | 124750 | 136634 |      145297 |
-       +-----------------+--------+--------+--------+-------------+
-       | wifi_suspension |  13680 |  13150 |  26539 |       13993 |
-       +-----------------+--------+--------+--------+-------------+
-       | wifi_bad_bbr    | 197531 | 194826 | 234190 |      199724 |
-       +-----------------+--------+--------+--------+-------------+
-       | wifi_bad_c4     | 229368 | 203852 | 220966 |      234733 |
-       +-----------------+--------+--------+--------+-------------+
-       | wifi_bad_cubic  | 238466 | 224264 | 200377 |      256603 |
-       +-----------------+--------+--------+--------+-------------+
+   No packet loss observed, given the large size of network buffers.
+
+5.4.  Wi-Fi
+
+   Here the statistics for the wifi test cases.
+
+5.4.1.  average time for wifi tests
+
+   +=================+========+========+========+==========+==========+
+   | average time    |      c4|     bbr|   cubic|     c4_1 | draft-05 |
+   | for wifi tests  |        |        |        |          |          |
+   +=================+========+========+========+==========+==========+
+   | wifi_bad        | 3688117| 4772507| 4000952|  3558787 |  3572565 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_fade       | 5089667| 5123717| 5344353|  5010387 |  5064452 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_suspension | 4577139| 4610053| 4588754|  4573573 |  4581278 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_bbr    | 8064588| 8475185| 8726209|  8515901 |  7136154 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_c4     |10914496|11541222|11849943| 11858922 | 10813913 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_cubic  |10820862|10291237|10936228| 10029481 |  9000711 |
+   +-----------------+--------+--------+--------+----------+----------+
 
                                  Table 19
 
@@ -1451,52 +1845,50 @@ Internet-Draft                  C4 Tests                    October 2026
 
 
 
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 26]
+Huitema, et al.           Expires 19 June 2027                 [Page 33]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-5.5.4.  top 90% of RTT + standard deviation for wifi tests
+5.4.2.  top 90% time for wifi tests
 
-      +====================+========+========+========+=============+
-      | top 90% of RTT +   |     c4 |    bbr |  cubic | c4_draft-04 |
-      | standard deviation |        |        |        |             |
-      | for wifi tests     |        |        |        |             |
-      +====================+========+========+========+=============+
-      | wifi_bad           | 260239 | 145600 | 148298 |      258484 |
-      +--------------------+--------+--------+--------+-------------+
-      | wifi_fade          | 206474 | 174746 | 182279 |      207083 |
-      +--------------------+--------+--------+--------+-------------+
-      | wifi_suspension    |  31952 |  31843 |  45256 |       32878 |
-      +--------------------+--------+--------+--------+-------------+
-      | wifi_bad_bbr       | 324265 | 321729 | 334122 |      330282 |
-      +--------------------+--------+--------+--------+-------------+
-      | wifi_bad_c4        | 323158 | 318008 | 330354 |      331655 |
-      +--------------------+--------+--------+--------+-------------+
-      | wifi_bad_cubic     | 321710 | 323608 | 320618 |      337028 |
-      +--------------------+--------+--------+--------+-------------+
+   +=================+========+========+========+==========+==========+
+   | top 90% time    |      c4|     bbr|   cubic|     c4_1 | draft-05 |
+   | for wifi tests  |        |        |        |          |          |
+   +=================+========+========+========+==========+==========+
+   | wifi_bad        | 3977793| 6207199| 4229399|  3785432 |  3793102 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_fade       | 5388563| 5305417| 5515397|  5329565 |  5291851 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_suspension | 4578300| 4610009| 4588844|  4577108 |  4580858 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_bbr    |12025080|12513022|13763974| 12048889 | 11125580 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_c4     |12321545|12844402|14150596| 12534618 | 11991545 |
+   +-----------------+--------+--------+--------+----------+----------+
+   | wifi_bad_cubic  |12438438|12243723|14593119| 12184554 | 11966921 |
+   +-----------------+--------+--------+--------+----------+----------+
 
-                                  Table 20
+                                 Table 20
 
-5.5.5.  average load for wifi tests
+5.4.3.  average RTT for wifi tests
 
-    +=============================+======+=====+=======+=============+
-    | average load for wifi tests |   c4 | bbr | cubic | c4_draft-04 |
-    +=============================+======+=====+=======+=============+
-    | wifi_bad                    | 100% | 68% |   87% |         84% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_fade                   |  87% | 78% |   80% |         87% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_suspension             |  90% | 89% |   91% |         91% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_bbr                |  64% | 54% |   81% |         64% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_c4                 |  39% | 27% |   35% |         51% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_cubic              |  46% | 33% |   35% |         50% |
-    +-----------------------------+------+-----+-------+-------------+
+    +=================+========+========+========+========+==========+
+    | average RTT for |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+    | wifi tests      |        |        |        |        |          |
+    +=================+========+========+========+========+==========+
+    | wifi_bad        | 137599 |  76735 |  94344 | 165853 |   146549 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | wifi_fade       | 146804 | 149257 | 136212 | 151791 |   140240 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | wifi_suspension |  12623 |  13754 |  27021 |  13027 |    13680 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | wifi_bad_bbr    | 201617 | 206383 | 225828 | 217004 |   197531 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | wifi_bad_c4     | 219718 | 224899 | 216108 | 214323 |   229368 |
+    +-----------------+--------+--------+--------+--------+----------+
+    | wifi_bad_cubic  | 206199 | 236421 | 196999 | 225640 |   238466 |
+    +-----------------+--------+--------+--------+--------+----------+
 
                                  Table 21
 
@@ -1509,192 +1901,402 @@ Internet-Draft                  C4 Tests                    October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 27]
+Huitema, et al.           Expires 19 June 2027                 [Page 34]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-5.5.6.  top 90% load for wifi tests
+5.4.4.  top 90% of RTT + standard deviation for wifi tests
 
-    +=============================+======+=====+=======+=============+
-    | top 90% load for wifi tests |   c4 | bbr | cubic | c4_draft-04 |
-    +=============================+======+=====+=======+=============+
-    | wifi_bad                    | 106% | 95% |   96% |         95% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_fade                   |  90% | 80% |   84% |         90% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_suspension             |  90% | 89% |   91% |         91% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_bbr                |  83% | 79% |  114% |         82% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_c4                 |  48% | 37% |   47% |         69% |
-    +-----------------------------+------+-----+-------+-------------+
-    | wifi_bad_cubic              |  64% | 52% |   72% |         67% |
-    +-----------------------------+------+-----+-------+-------------+
+   +====================+========+========+========+========+==========+
+   | top 90% of RTT     |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+   | + standard         |        |        |        |        |          |
+   | deviation for      |        |        |        |        |          |
+   | wifi tests         |        |        |        |        |          |
+   +====================+========+========+========+========+==========+
+   | wifi_bad           | 288704 | 156962 | 148688 | 298304 |   260239 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | wifi_fade          | 214752 | 212233 | 181068 | 220627 |   206474 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | wifi_suspension    |  30304 |  34877 |  44644 |  31057 |    31952 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | wifi_bad_bbr       | 323185 | 331751 | 343438 | 327660 |   324265 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | wifi_bad_c4        | 327285 | 336803 | 340888 | 332473 |   323158 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | wifi_bad_cubic     | 312179 | 323684 | 320817 | 325073 |   321710 |
+   +--------------------+--------+--------+--------+--------+----------+
 
-                                 Table 22
+                                  Table 22
 
-5.6.  ECN
+5.4.5.  average load for wifi tests
 
-   Here the statistics for the ecn test cases.
+   +=============================+=====+=====+=======+======+==========+
+   | average load                |  c4 | bbr | cubic | c4_1 | draft-05 |
+   | for wifi tests              |     |     |       |      |          |
+   +=============================+=====+=====+=======+======+==========+
+   | wifi_bad                    | 95% | 76% |   89% |  99% |     100% |
+   +-----------------------------+-----+-----+-------+------+----------+
+   | wifi_fade                   | 84% | 83% |   80% |  86% |      87% |
+   +-----------------------------+-----+-----+-------+------+----------+
+   | wifi_suspension             | 90% | 89% |   91% |  90% |      90% |
+   +-----------------------------+-----+-----+-------+------+----------+
+   | wifi_bad_bbr                | 57% | 53% |   64% |  54% |      64% |
+   +-----------------------------+-----+-----+-------+------+----------+
+   | wifi_bad_c4                 | 32% | 31% |   34% |  27% |      39% |
+   +-----------------------------+-----+-----+-------+------+----------+
+   | wifi_bad_cubic              | 28% | 35% |   35% |  35% |      46% |
+   +-----------------------------+-----+-----+-------+------+----------+
 
-5.6.1.  average time for ecn tests
-
-     +===============+==========+==========+==========+=============+
-     | average time  |       c4 |      bbr |    cubic | c4_draft-04 |
-     | for ecn tests |          |          |          |             |
-     +===============+==========+==========+==========+=============+
-     | ecn           |  4651037 |  4657883 |  4406012 |     4465982 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_c4        | 11281528 | 13253617 | 15674266 |    12078995 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_cubic     |  8526561 |  7780693 | 10792917 |     8246796 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_bbr       | 13254633 | 13605816 | 17087760 |    13089999 |
-     +---------------+----------+----------+----------+-------------+
-
-                                 Table 23
-
-
-
-
-
-
+                                  Table 23
 
 
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 28]
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 35]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-5.6.2.  top 90% time for ecn tests
+5.4.6.  top 90% load for wifi tests
 
-     +===============+==========+==========+==========+=============+
-     | top 90% time  |       c4 |      bbr |    cubic | c4_draft-04 |
-     | for ecn tests |          |          |          |             |
-     +===============+==========+==========+==========+=============+
-     | ecn           |  4652903 |  4658116 |  4406193 |     4467028 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_c4        | 12795636 | 15409855 | 16339295 |    13032878 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_cubic     |  9324633 |  7685969 | 12007554 |     9023342 |
-     +---------------+----------+----------+----------+-------------+
-     | ecn_bbr       | 13532632 | 13576641 | 17441363 |    13309789 |
-     +---------------+----------+----------+----------+-------------+
+        +=================+======+=====+=======+======+==========+
+        | top 90% load    |   c4 | bbr | cubic | c4_1 | draft-05 |
+        | for wifi tests  |      |     |       |      |          |
+        +=================+======+=====+=======+======+==========+
+        | wifi_bad        | 108% | 98% |   98% | 107% |     106% |
+        +-----------------+------+-----+-------+------+----------+
+        | wifi_fade       |  88% | 85% |   85% |  89% |      90% |
+        +-----------------+------+-----+-------+------+----------+
+        | wifi_suspension |  90% | 89% |   91% |  90% |      90% |
+        +-----------------+------+-----+-------+------+----------+
+        | wifi_bad_bbr    |  82% | 78% |  106% |  81% |      83% |
+        +-----------------+------+-----+-------+------+----------+
+        | wifi_bad_c4     |  50% | 45% |   52% |  38% |      48% |
+        +-----------------+------+-----+-------+------+----------+
+        | wifi_bad_cubic  |  54% | 55% |   70% |  63% |      64% |
+        +-----------------+------+-----+-------+------+----------+
 
                                  Table 24
 
-5.6.3.  average RTT for ecn tests
+5.4.7.  average packet loss rate for wifi tests
 
-        +===============+========+========+========+=============+
-        | average RTT   |     c4 |    bbr |  cubic | c4_draft-04 |
-        | for ecn tests |        |        |        |             |
-        +===============+========+========+========+=============+
-        | ecn           |  84426 |  89652 | 116924 |       84661 |
-        +---------------+--------+--------+--------+-------------+
-        | ecn_c4        | 107818 | 100306 |  97318 |      106047 |
-        +---------------+--------+--------+--------+-------------+
-        | ecn_cubic     | 114973 | 124996 | 128516 |      116735 |
-        +---------------+--------+--------+--------+-------------+
-        | ecn_bbr       | 111076 | 102037 |  95512 |      114200 |
-        +---------------+--------+--------+--------+-------------+
+   +=====================+========+=======+========+========+==========+
+   | average packet      |     c4 |   bbr |  cubic |   c4_1 | draft-05 |
+   | loss rate for       |        |       |        |        |          |
+   | wifi tests          |        |       |        |        |          |
+   +=====================+========+=======+========+========+==========+
+   | wifi_bad            |  5.42% | 3.66% |  6.78% |  6.02% |          |
+   +---------------------+--------+-------+--------+--------+----------+
+   | wifi_fade           |  2.75% | 2.19% |  2.82% |  3.24% |          |
+   +---------------------+--------+-------+--------+--------+----------+
+   | wifi_suspension     |  0.08% |  0.1% |  2.15% |  0.08% |          |
+   +---------------------+--------+-------+--------+--------+----------+
+   | wifi_bad_bbr        |  7.11% | 5.35% | 14.47% |   8.0% |          |
+   +---------------------+--------+-------+--------+--------+----------+
+   | wifi_bad_c4         | 10.15% | 8.87% | 11.86% | 10.19% |          |
+   +---------------------+--------+-------+--------+--------+----------+
+   | wifi_bad_cubic      |   5.6% | 5.01% |  5.99% |  5.85% |          |
+   +---------------------+--------+-------+--------+--------+----------+
 
-                                 Table 25
+                                  Table 25
 
-5.6.4.  top 90% of RTT + standard deviation for ecn tests
+5.5.  ECN
 
-      +====================+========+========+========+=============+
-      | top 90% of RTT +   |     c4 |    bbr |  cubic | c4_draft-04 |
-      | standard deviation |        |        |        |             |
-      | for ecn tests      |        |        |        |             |
-      +====================+========+========+========+=============+
-      | ecn                |  94982 | 102213 | 129577 |       96364 |
-      +--------------------+--------+--------+--------+-------------+
-      | ecn_c4             | 132703 | 119492 | 117583 |      129210 |
-      +--------------------+--------+--------+--------+-------------+
-      | ecn_cubic          | 130867 | 134804 | 135485 |      134465 |
-      +--------------------+--------+--------+--------+-------------+
-      | ecn_bbr            | 135172 | 123960 | 115598 |      136495 |
+   Here the statistics for the ecn test cases.
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 29]
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 36]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-      +--------------------+--------+--------+--------+-------------+
+5.5.1.  average time for ecn tests
+
+    +===========+==========+=========+==========+==========+==========+
+    | average   |       c4 |     bbr |    cubic |     c4_1 | draft-05 |
+    | time for  |          |         |          |          |          |
+    | ecn tests |          |         |          |          |          |
+    +===========+==========+=========+==========+==========+==========+
+    | ecn       |  4662827 | 4662391 |  7923548 |  4480304 |  4651037 |
+    +-----------+----------+---------+----------+----------+----------+
+    | ecn_c4    | 10184996 | 7413378 | 14038518 | 11118975 | 11281528 |
+    +-----------+----------+---------+----------+----------+----------+
+    | ecn_cubic |  7824691 | 6315326 | 10628842 |  7078152 |  8526561 |
+    +-----------+----------+---------+----------+----------+----------+
+    | ecn_bbr   | 12857537 | 9941038 | 16760636 | 10370019 | 13254633 |
+    +-----------+----------+---------+----------+----------+----------+
 
                                   Table 26
 
-5.7.  Media
+5.5.2.  top 90% time for ecn tests
+
+   +===========+==========+==========+==========+==========+==========+
+   | top 90%   |       c4 |      bbr |    cubic |     c4_1 | draft-05 |
+   | time for  |          |          |          |          |          |
+   | ecn tests |          |          |          |          |          |
+   +===========+==========+==========+==========+==========+==========+
+   | ecn       |  4705266 |  4663216 |  8094626 |  4480930 |  4652903 |
+   +-----------+----------+----------+----------+----------+----------+
+   | ecn_c4    | 11882745 |  7824052 | 15645227 | 12699079 | 12795636 |
+   +-----------+----------+----------+----------+----------+----------+
+   | ecn_cubic |  8381502 |  6492136 | 12075298 |  7753903 |  9324633 |
+   +-----------+----------+----------+----------+----------+----------+
+   | ecn_bbr   | 14034099 | 11192773 | 17790543 | 12402398 | 13532632 |
+   +-----------+----------+----------+----------+----------+----------+
+
+                                 Table 27
+
+5.5.3.  average RTT for ecn tests
+
+       +===============+=======+=======+=======+=======+==========+
+       | average RTT   |    c4 |   bbr | cubic |  c4_1 | draft-05 |
+       | for ecn tests |       |       |       |       |          |
+       +===============+=======+=======+=======+=======+==========+
+       | ecn           | 83946 | 89661 | 88002 | 83344 |    84426 |
+       +---------------+-------+-------+-------+-------+----------+
+       | ecn_c4        | 92139 | 94691 | 91093 | 93693 |   107818 |
+       +---------------+-------+-------+-------+-------+----------+
+       | ecn_cubic     | 91815 | 93410 | 90196 | 83079 |   114973 |
+       +---------------+-------+-------+-------+-------+----------+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 37]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+       | ecn_bbr       | 93311 | 94596 | 88656 | 81661 |   111076 |
+       +---------------+-------+-------+-------+-------+----------+
+
+                                 Table 28
+
+5.5.4.  top 90% of RTT + standard deviation for ecn tests
+
+   +====================+========+========+========+========+==========+
+   | top 90% of RTT     |     c4 |    bbr |  cubic |   c4_1 | draft-05 |
+   | + standard         |        |        |        |        |          |
+   | deviation for      |        |        |        |        |          |
+   | ecn tests          |        |        |        |        |          |
+   +====================+========+========+========+========+==========+
+   | ecn                |  94143 | 102220 | 100690 |  93200 |    94982 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | ecn_c4             | 108720 | 109797 | 102634 | 118560 |   132703 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | ecn_cubic          | 110524 | 105923 |  98701 | 100824 |   130867 |
+   +--------------------+--------+--------+--------+--------+----------+
+   | ecn_bbr            | 111274 | 111644 | 102530 |  87391 |   135172 |
+   +--------------------+--------+--------+--------+--------+----------+
+
+                                  Table 29
+
+5.5.5.  average packet loss rate for ecn tests
+
+    +=====================+=======+=======+=======+=======+==========+
+    | average packet loss |    c4 |   bbr | cubic |  c4_1 | draft-05 |
+    | rate for ecn tests  |       |       |       |       |          |
+    +=====================+=======+=======+=======+=======+==========+
+    | ecn                 | 0.05% |  1.0% | 2.25% | 0.06% |          |
+    +---------------------+-------+-------+-------+-------+----------+
+    | ecn_c4              | 0.95% | 0.77% | 0.66% | 2.35% |          |
+    +---------------------+-------+-------+-------+-------+----------+
+    | ecn_cubic           | 0.93% | 0.46% | 0.02% | 1.98% |          |
+    +---------------------+-------+-------+-------+-------+----------+
+    | ecn_bbr             | 1.09% | 0.52% |  0.4% | 2.47% |          |
+    +---------------------+-------+-------+-------+-------+----------+
+
+                                 Table 30
+
+5.6.  Media
 
    Here the statistics for the media test cases.
 
-5.7.1.  average av_latency for media tests
-
-      +====================+========+========+========+=============+
-      | average av_latency |     c4 |    bbr |  cubic | c4_draft-04 |
-      | for media tests    |        |        |        |             |
-      +====================+========+========+========+=============+
-      | media              |  30494 |  30480 |  30430 |       33512 |
-      +--------------------+--------+--------+--------+-------------+
-      | media10            |  44871 |  44874 |  45985 |       45369 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_600fr        |  30789 |  30491 |  30439 |       33625 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_short_long   | 100827 | 129819 | 101359 |      100792 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_wb           |  84656 |  90498 |  78729 |       80315 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_wf           |  82615 |  85021 |  85936 |       82068 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_ws           |  21790 |  21529 |  22198 |       22955 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_ecn          |  32262 |  32365 |  32312 |       34413 |
-      +--------------------+--------+--------+--------+-------------+
-      | media_backload     |  32639 |  42494 |  33786 |             |
-      +--------------------+--------+--------+--------+-------------+
-
-                                  Table 27
-
-5.7.2.  top 90% max_latency for media tests
-
-     +=====================+========+========+========+=============+
-     | top 90% max_latency |     c4 |    bbr |  cubic | c4_draft-04 |
-     | for media tests     |        |        |        |             |
-     +=====================+========+========+========+=============+
-     | media               |  40926 |  35430 |  33110 |       43453 |
-     +---------------------+--------+--------+--------+-------------+
-     | media10             |  87527 |  71128 |  92165 |       71128 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_600fr         |  42514 |  35430 |  33148 |       43453 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_short_long    | 112263 | 316395 | 115954 |      111153 |
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 30]
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 38]
 
-Internet-Draft                  C4 Tests                    October 2026
+Internet-Draft                  C4 Tests                   December 2026
 
 
-     +---------------------+--------+--------+--------+-------------+
-     | media_wb            | 312122 | 289359 | 264475 |      265337 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_wf            | 290827 | 304982 | 308031 |      290560 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_ws            | 197834 | 195534 | 197259 |      197821 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_ecn           |  50966 |  50996 |  50996 |       47975 |
-     +---------------------+--------+--------+--------+-------------+
-     | media_backload      |  82950 | 293871 |  86944 |             |
-     +---------------------+--------+--------+--------+-------------+
+5.6.1.  average av_latency for media tests
 
-                                 Table 28
+   +====================+======+=========+========+========+==========+
+   | average av_latency |    c4|     bbr |  cubic |   c4_1 | draft-05 |
+   | for media tests    |      |         |        |        |          |
+   +====================+======+=========+========+========+==========+
+   | media              | 30622|   30480 |  30431 |  30621 |    30494 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media10            | 44528|   45022 |  46031 |  44528 |    44871 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_600fr        | 30715|   30491 |  30439 |  30714 |    30789 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_short_long   |100811|  129930 | 101396 | 100812 |   100827 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_wb           | 85082|   84981 |  81857 |  83930 |    84656 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_wf           | 83499|   86080 |  82959 |  82752 |    82615 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_ws           | 21861|   21740 |  22518 |  21876 |    21790 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_ecn          | 32377|   32365 |  32312 |  32219 |    32262 |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_backload     | 34969|   44863 |  35331 |  33111 |    32639 |
+   +--------------------+------+---------+--------+--------+----------+
+   | audio_loss         |103553|  103547 | 103547 | 103553 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_loss         | 59124|   48395 |  49106 |  59005 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | media_pause_drop   | 69114|   72312 |  70126 |  69089 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | layer_up           | 61692|   51307 |  50757 |  60295 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | audio_squeeze      | 95212|   80660 | 108437 |  99644 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | audio_video_wb     | 90720|   82869 |  84915 |  95903 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | audio_video_cubic  |253446| 2156478 | 562941 | 145655 |          |
+   +--------------------+------+---------+--------+--------+----------+
+   | four_calls         | 53955|   57008 |  69120 |  61105 |          |
+   +--------------------+------+---------+--------+--------+----------+
+
+                                 Table 31
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 39]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+5.6.2.  top 90% max_latency for media tests
+
+   +=====================+=======+=========+=========+======+==========+
+   | top 90%             |     c4|     bbr |   cubic |  c4_1| draft-05 |
+   | max_latency for     |       |         |         |      |          |
+   | media tests         |       |         |         |      |          |
+   +=====================+=======+=========+=========+======+==========+
+   | media               |  40986|   35417 |   33244 | 40926|    40926 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media10             |  71128|   71128 |   92165 | 71128|    87527 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_600fr         |  41429|   35417 |   33244 | 41428|    42514 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_short_long    | 111799|  322091 |  115437 |111799|   112263 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_wb            | 322584|  268736 |  267699 |291293|   312122 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_wf            | 301979|  297995 |  307084 |295905|   290827 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_ws            | 197821|  195521 |  197934 |197821|   197834 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_ecn           |  45550|   50996 |   50996 | 45550|    50966 |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_backload      |  75423|  325060 |   84951 | 75815|    82950 |
+   +---------------------+-------+---------+---------+------+----------+
+   | audio_loss          | 109906|  103664 |  103664 |109906|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_loss          | 380782|  122822 |  154584 |397765|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | media_pause_drop    | 187853|  240120 |  246538 |187853|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | layer_up            | 381966|  153974 |  112817 |423910|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | audio_squeeze       | 899407|  302507 | 1027158 |963678|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | audio_video_wb      | 419270|  282079 |  349601 |544223|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | audio_video_cubic   |3536045| 8276429 | 1544405 |453139|          |
+   +---------------------+-------+---------+---------+------+----------+
+   | four_calls          | 275803|  230079 |  262525 |266237|          |
+   +---------------------+-------+---------+---------+------+----------+
+
+                                  Table 32
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 40]
+
+Internet-Draft                  C4 Tests                   December 2026
+
+
+5.6.3.  average packet loss rate for media tests
+
+    +===================+=======+========+========+========+==========+
+    | average packet    |    c4 |    bbr |  cubic | c4 Dec | draft-05 |
+    | loss rate for     |       |        |        |     13 |          |
+    | media tests       |       |        |        |        |          |
+    +===================+=======+========+========+========+==========+
+    | media_wb          | 0.32% |  0.26% |  0.22% |  0.28% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | media_wf          | 0.06% |  0.06% |  0.05% |  0.06% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | media_ws          | 0.38% |  0.39% |  0.39% |  0.38% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | audio_loss        | 0.93% |  0.93% |  0.93% |  0.93% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | media_loss        | 0.75% |  0.89% |  0.94% |  0.76% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | media_pause_drop  |  0.0% |  0.16% |  0.08% |   0.0% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | audio_squeeze     | 12.6% | 14.28% | 12.28% | 12.14% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | audio_video_wb    | 2.93% |  2.41% |  2.71% |  2.82% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | audio_video_cubic | 0.21% |  1.75% |  0.31% |  0.01% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+    | four_calls        | 0.16% |  0.04% |   0.2% |  0.36% |          |
+    +-------------------+-------+--------+--------+--------+----------+
+
+                                  Table 33
+
+5.7.  others
+
+   Here the statistics for the other test cases.
+
+             +==============+==========+==========+==========+
+             | average time |       c4 |      bbr |    cubic |
+             +==============+==========+==========+==========+
+             | ecn_bbr_lg   | 21559910 | 21565687 | 25183873 |
+             +--------------+----------+----------+----------+
+             | ecn_c4_lg    | 21637261 | 20414526 | 24754598 |
+             +--------------+----------+----------+----------+
+             | ecn_cubic_lg | 19335246 | 17026153 | 23059164 |
+             +--------------+----------+----------+----------+
+
+                                  Table 34
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 41]
+
+Internet-Draft                  C4 Tests                   December 2026
+
 
 6.  Live Tests
 
@@ -1729,27 +2331,28 @@ Internet-Draft                  C4 Tests                    October 2026
               DOI 10.17487/RFC9000, May 2021,
               <https://www.rfc-editor.org/info/rfc9000>.
 
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 31]
-
-Internet-Draft                  C4 Tests                    October 2026
-
-
    [I-D.ietf-moq-transport]
               Nandakumar, S., Vasiliev, V., Swett, I., and A. Frindell,
               "Media over QUIC Transport", Work in Progress, Internet-
-              Draft, draft-ietf-moq-transport-22, 1 October 2026,
+              Draft, draft-ietf-moq-transport-23, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
-              transport-22>.
+              transport-23>.
 
    [RFC9959]  Kuhn, N., Stephan, E., Fairhurst, G., Secchi, R., and C.
               Huitema, "Careful Resume: Convergence of Congestion
               Control from Retained State", RFC 9959,
               DOI 10.17487/RFC9959, May 2026,
               <https://www.rfc-editor.org/info/rfc9959>.
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 42]
+
+Internet-Draft                  C4 Tests                   December 2026
+
 
    [RFC9743]  Duke, M., Ed. and G. Fairhurst, Ed., "Specifying New
               Congestion Control Algorithms", BCP 133, RFC 9743,
@@ -1789,4 +2392,17 @@ Authors' Addresses
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 32]
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 43]

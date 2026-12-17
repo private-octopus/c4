@@ -5,9 +5,9 @@
 Network Working Group                                         C. Huitema
 Internet-Draft                                      Private Octopus Inc.
 Intended status: Informational                             S. Nandakumar
-Expires: 23 April 2027                                       C. Jennings
+Expires: 19 June 2027                                        C. Jennings
                                                                    Cisco
-                                                         20 October 2026
+                                                        16 December 2026
 
 
            Design of Christian's Congestion Control Code (C4)
@@ -43,7 +43,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 April 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -53,9 +53,9 @@ Copyright Notice
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 1]
+Huitema, et al.           Expires 19 June 2027                  [Page 1]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    This document is subject to BCP 78 and the IETF Trust's Legal
@@ -83,7 +83,7 @@ Table of Contents
        3.3.1.  Rate measurement  . . . . . . . . . . . . . . . . . .  12
        3.3.2.  Avoiding Congestion Bounce  . . . . . . . . . . . . .  12
        3.3.3.  Not filtering the measurements  . . . . . . . . . . .  13
-     3.4.  Early Congestion Modification . . . . . . . . . . . . . .  14
+     3.4.  Early Congestion Notification . . . . . . . . . . . . . .  14
    4.  Competition with other algorithms . . . . . . . . . . . . . .  14
      4.1.  No need for slowdowns . . . . . . . . . . . . . . . . . .  15
    5.  React quickly to changing network conditions  . . . . . . . .  15
@@ -91,43 +91,49 @@ Table of Contents
      5.2.  Update the Nominal Rate after Pushing . . . . . . . . . .  16
    6.  Driving for fairness  . . . . . . . . . . . . . . . . . . . .  17
      6.1.  Absence of constraints is unfair  . . . . . . . . . . . .  18
-     6.2.  Introducing a sensitivity curve . . . . . . . . . . . . .  18
-     6.3.  Cascade of Increases  . . . . . . . . . . . . . . . . . .  19
+     6.2.  Introducing a sensitivity curve . . . . . . . . . . . . .  19
+     6.3.  Cascade of Increases  . . . . . . . . . . . . . . . . . .  20
    7.  Supporting Application Limited Connections  . . . . . . . . .  20
-     7.1.  Coordinated Pushing . . . . . . . . . . . . . . . . . . .  20
-     7.2.  Variable Pushing Rate . . . . . . . . . . . . . . . . . .  21
-     7.3.  Pushing rate and Cascades . . . . . . . . . . . . . . . .  22
+     7.1.  Coordinated Pushing . . . . . . . . . . . . . . . . . . .  21
+     7.2.  Variable Pushing Rate . . . . . . . . . . . . . . . . . .  22
+     7.3.  Pushing rate and Cascades . . . . . . . . . . . . . . . .  23
      7.4.  Adaptation to ECN/L4S . . . . . . . . . . . . . . . . . .  23
-   8.  Revisiting the Initial Phase  . . . . . . . . . . . . . . . .  24
+   8.  Revisiting the Initial Phase  . . . . . . . . . . . . . . . .  25
      8.1.  Why not increasing Max RTT during Initial phase?  . . . .  25
-     8.2.  Building a robust initial estimator . . . . . . . . . . .  25
+     8.2.  Building a robust initial estimator . . . . . . . . . . .  26
    9.  Revision after the second design  . . . . . . . . . . . . . .  26
-     9.1.  Reaction to a drop in path bandwidth  . . . . . . . . . .  26
-     9.2.  Two steps cascade or continuous push  . . . . . . . . . .  26
-       9.2.1.  Two steps cascade . . . . . . . . . . . . . . . . . .  27
-       9.2.2.  Finding out why the cascade does not work.  . . . . .  28
+     9.1.  Reaction to a drop in path bandwidth  . . . . . . . . . .  27
+     9.2.  Two steps cascade or continuous push  . . . . . . . . . .  27
+       9.2.1.  Two steps cascade . . . . . . . . . . . . . . . . . .  28
+       9.2.2.  Finding out why the cascade does not work.  . . . . .  29
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 2]
+Huitema, et al.           Expires 19 June 2027                  [Page 2]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
-       9.2.3.  Addind a Pushing state  . . . . . . . . . . . . . . .  30
-       9.2.4.  Keeping Probing and Pushing as separate state . . . .  30
-     9.3.  Support for careful resume  . . . . . . . . . . . . . . .  31
-   10. Revision after the third design . . . . . . . . . . . . . . .  32
-     10.1.  Trimming excess capacity . . . . . . . . . . . . . . . .  32
-     10.2.  Draining the backlog . . . . . . . . . . . . . . . . . .  37
-     10.3.  Revisiting support for Wi-Fi . . . . . . . . . . . . . .  40
-     10.4.  Revising the trimming pattern  . . . . . . . . . . . . .  41
-   11. State Machine . . . . . . . . . . . . . . . . . . . . . . . .  41
-   12. Security Considerations . . . . . . . . . . . . . . . . . . .  44
-   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  44
-   14. Informative References  . . . . . . . . . . . . . . . . . . .  44
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  46
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  46
+       9.2.3.  Addind a Pushing state  . . . . . . . . . . . . . . .  31
+       9.2.4.  Keeping Probing and Pushing as separate state . . . .  31
+     9.3.  Support for careful resume  . . . . . . . . . . . . . . .  32
+   10. Revision after the third design . . . . . . . . . . . . . . .  33
+     10.1.  Trimming excess capacity . . . . . . . . . . . . . . . .  33
+     10.2.  Draining the backlog . . . . . . . . . . . . . . . . . .  38
+     10.3.  Revisiting support for Wi-Fi . . . . . . . . . . . . . .  41
+     10.4.  Revising the trimming pattern  . . . . . . . . . . . . .  42
+     10.5.  Reducing losses in the Initial phase . . . . . . . . . .  42
+       10.5.1.  From on-off tests to a continuous signal . . . . . .  43
+       10.5.2.  Not using the RTT as a signal  . . . . . . . . . . .  44
+       10.5.3.  Application limited connections  . . . . . . . . . .  44
+       10.5.4.  Results  . . . . . . . . . . . . . . . . . . . . . .  45
+     10.6.  Not advertising L4S compatibility  . . . . . . . . . . .  46
+   11. State Machine . . . . . . . . . . . . . . . . . . . . . . . .  47
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .  50
+   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  50
+   14. Informative References  . . . . . . . . . . . . . . . . . . .  50
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  52
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  52
 
 1.  Introduction
 
@@ -153,22 +159,22 @@ Internet-Draft                  C4 Design                   October 2026
    [RFC6817].  In addition, we wanted to keep the algorithm simple and
    easy to implement.
 
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 3]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    C4 assumes that the transport stack is capable of signaling to the
    congestion algorithms events such as acknowledgements, RTT
    measurements, ECN signals or the detection of packet losses.  It also
    assumes that the congestion algorithm controls the transport stack by
    setting the congestion window (CWND) and the pacing rate.
-
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 3]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
    C4 tracks the state of the network by keeping a small set of
    variables, the main ones being the "nominal rate", the "nominal max
@@ -213,18 +219,16 @@ Internet-Draft                  C4 Design                   October 2026
    For the initial C4 design, we set it to the lowest of 1/8th of the
    min RTT and 25ms.
 
+
+
+Huitema, et al.           Expires 19 June 2027                  [Page 4]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    The min RTT itself is measured over time.  The detection of
    congestion by comparing delays to min RTT plus margin works well,
    except in two conditions:
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 4]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
    *  if the C4 connection is competing with a another connection that
       does not react to delay variations, such as a connection using
@@ -273,13 +277,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                 [Page 5]
+Huitema, et al.           Expires 19 June 2027                  [Page 5]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
                    +================+=======+==========+
@@ -333,9 +333,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 6]
+Huitema, et al.           Expires 19 June 2027                  [Page 6]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    In our initial design, we detected the advent of such "chaotic delay
@@ -389,9 +389,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 7]
+Huitema, et al.           Expires 19 June 2027                  [Page 7]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    In our initial design, the connections ensured that their min RTT is
@@ -445,9 +445,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 8]
+Huitema, et al.           Expires 19 June 2027                  [Page 8]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    And then we realized that if we do have to set a pacing rate, we can
@@ -501,9 +501,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                 [Page 9]
+Huitema, et al.           Expires 19 June 2027                  [Page 9]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    We solved that by measuring the Max RTT during the "recovery" periods
@@ -557,9 +557,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 10]
+Huitema, et al.           Expires 19 June 2027                 [Page 10]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    Our proposed algorithm limits the Max RTT to at most running_min_rtt
@@ -613,9 +613,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 11]
+Huitema, et al.           Expires 19 June 2027                 [Page 11]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
 3.3.1.  Rate measurement
@@ -669,9 +669,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 12]
+Huitema, et al.           Expires 19 June 2027                 [Page 12]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    *  if enough packets are acknowledged, they will cause a rate
@@ -725,12 +725,12 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 13]
+Huitema, et al.           Expires 19 June 2027                 [Page 13]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
-3.4.  Early Congestion Modification
+3.4.  Early Congestion Notification
 
    We want C4 to handle Early Congestion Notification in a manner
    compatible with the L4S design.  For that, we monitor the evolving
@@ -762,6 +762,9 @@ Internet-Draft                  C4 Design                   October 2026
    The reaction of C4 to an excess of CE marks is similar to the
    reaction to excess delays or to packet losses, see Section 5.
 
+   We later found that this design is not compatible with L4S, and C4
+   now uses "classic" ECN, see Section 10.6.
+
 4.  Competition with other algorithms
 
    We saw in Section 2.1 that delay based algorithms required a special
@@ -773,18 +776,20 @@ Internet-Draft                  C4 Design                   October 2026
    max RTT and thus its running CWND, automatically matching the other
    algorithm's values.
 
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 14]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    We verified that behavior in a number of simulations.  We also
    verified that when the competition ceases, C4 will progressively drop
    its nominal max RTT, returning to situations with very low queuing
    delays.
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 14]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
 4.1.  No need for slowdowns
 
@@ -823,10 +828,19 @@ Internet-Draft                  C4 Design                   October 2026
    2.  Excessive rate of packet losses (but not mere Probe Time Out, see
        Section 5.1),
 
-   3.  Excessive rate of ECN/CE marks
+   3.  ECN/CE marks (initially, an excessive rate of ECN/CE marks, see
+       Section 7.4)
 
    If any of these signals is detected, C4 enters a "recovery" state.
    On entering recovery, C4 reduces the nominal_rate by a factor "beta":
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 15]
+
+Internet-Draft                  C4 Design                  December 2026
+
 
        # on congestion detected:
        nominal_rate = (1-beta)*nominal_rate
@@ -834,18 +848,11 @@ Internet-Draft                  C4 Design                   October 2026
    The cofficient beta differs depending on the nature of the congestion
    signal.  For packet losses, it is set to 1/4, similar to the value
    used in Cubic.  For delay based losses, it is proportional to the
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 15]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    difference between the measured RTT and the target RTT divided by the
    acceptable margin, capped to 1/4.  If the signal is an ECN/CE rate,
-   we may use a proportional reduction coefficient in line with
-   [RFC9331], again capped to 1/4.
+   we initially used a proportional reduction coefficient in line with
+   [RFC9331], again capped to 1/4.  This was later replaced by using the
+   same reactions as for packet losses (see Section 10.6).
 
    During the recovery period, target CWND and pacing rate are set to a
    fraction of the "nominal rate" multiplied by the "nominal max RTT".
@@ -883,6 +890,14 @@ Internet-Draft                  C4 Design                   October 2026
    nominal CWND during "pushing" periods.  The peer will acknowledge the
    data sent during these periods in the round trip that followed.
 
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 16]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    When we receive an ACK for a newly acknowledged packet, we update the
    nominal rate as explained in Section 3.3.
 
@@ -890,14 +905,6 @@ Internet-Draft                  C4 Design                   October 2026
    pushing only increase the rate by a fraction of the nominal values,
    and only lasts for one round trip.  That limited increase is not
    expected to increase the size of queues by more than a small fraction
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 16]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    of the bandwidth*delay product.  It might cause a slight increase of
    the measured RTT for a short period, or perhaps cause some ECN
    signaling, but it should not cause packet losses -- unless competing
@@ -924,7 +931,8 @@ Internet-Draft                  C4 Design                   October 2026
 
    *  the ratio of packet losses considered excessive,
 
-   *  the ratio of ECN marks considered excessive.
+   *  the ratio of ECN marks considered excessive (no longer used, see
+      Section 10.6).
 
    We clearly want to have some or all of these parameters depend on how
    much resource the flow is using.  There are know limits to these
@@ -937,6 +945,15 @@ Internet-Draft                  C4 Design                   October 2026
    proposing using a growth rate inversely proportional to the logarithm
    of the CWND, which would not be so drastic.
 
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 17]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    In the initial design, we proposed making the frequency of the
    pushing periods inversely proportional to the logarithm of the CWND,
    but that gets in tension with our estimation of the max RTT, which
@@ -945,14 +962,6 @@ Internet-Draft                  C4 Design                   October 2026
    tension in favor of reliable max RTT estimates, and fixed to 4 the
    number of Cruising periods between Recovery and Pushing.  The whole
    cycle takes about 6 RTT.
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 17]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
    We also reduced the default rate increase during Pushing to 6.25%,
    which means that the default cycle is more on less on par with the
@@ -990,6 +999,17 @@ Internet-Draft                  C4 Design                   October 2026
    caused an imbalance between the first connection, which expected
    large RTT variations, and the second, which did not expect them yet.
 
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 18]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    These shutdown effects happened in simulations with the first
    connection using either Cubic, BBR or C4.  We had to design a
    response, and we first turned to making the response to excess delay
@@ -1001,14 +1021,6 @@ Internet-Draft                  C4 Design                   October 2026
    shutdowns effect by introducing a sensitivity curve, computing a
    "sensitivity" as a function of the flow data rate.  Our first
    implementation is simple:
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 18]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
    *  set sensitivity to 0 if data rate is lower than 50000B/s
 
@@ -1030,9 +1042,9 @@ Internet-Draft                  C4 Design                   October 2026
 
    loss_threshold = 0.02 + 0.50 * (1-sensitivity);
 
-   For the CE mark threshold, the rule is:
+   For the CE mark threshold, the rule was:
 
-   loss_threshold = 1/32 + 1/32 * (1-sensitivity);
+   ce_threshold = 1/32 + 1/32 * (1-sensitivity);
 
    This very simple change allowed us to stabilize the results.  In our
    competition tests we see sharing of resource almost equitably between
@@ -1044,6 +1056,18 @@ Internet-Draft                  C4 Design                   October 2026
    higher than 20Mbps, and for those tests the dependency on initial
    conditions remain.  We will revisit the definition of the curve,
    probably to have the sensitivity follow the logarithm of data rate.
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 19]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   Notice: we later discovered that these changes, while promising, were
+   insufficient to obtain compatibility with L4S, see Section 10.6.
 
 6.3.  Cascade of Increases
 
@@ -1058,23 +1082,16 @@ Internet-Draft                  C4 Design                   October 2026
    Because we aim for fairness with RENO or Cubic, the cycle of
    recovery, cruising and pushing will only result in slow increases
    increases, maybe 6.25% after 6 RTT.  This means we would only double
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 19]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    the bandwidth after about 68 RTT, or increase from 10 to 65 Mbps
    after 185 RTT -- by which time the LEO station might have connected
    to a different orbiting satellite.  To go faster, we implement a
    "cascade": if the previous pushes at 6.25% was successful, the next
    pushing will use 25% (see Section 7.2), or an intermediate value if
-   the observed ratio of ECN marks is greater than 0.  If three
-   successive pushes all result in increases of the nominal rate, C4
-   will reenter the "startup" mode, during which each RTT can result in
-   a 100% increase of rate and CWND.
+   the observed ratio of ECN marks is greater than 0 (an idea later
+   replaced by probe levels, see Section 3.4).  If three successive
+   pushes all result in increases of the nominal rate, C4 will reenter
+   the "startup" mode, during which each RTT can result in a 100%
+   increase of rate and CWND.
 
 7.  Supporting Application Limited Connections
 
@@ -1096,6 +1113,15 @@ Internet-Draft                  C4 Design                   October 2026
    reducing the nominal values in reaction to congestion notifications
    much reduces that risk.
 
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 20]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    The second feature is the "make before break" nature of the rate
    updates discussed in Section 5.2.  This reduces the risk of using
    rates that are too large and would cause queues or losses, and thus
@@ -1114,14 +1140,6 @@ Internet-Draft                  C4 Design                   October 2026
    most of the time, and only needs more bandwidth when it is refreshing
    the state of the media encoders and sending new "reference" frames.
    If that happens, pushing will only be effective if the pushing
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 20]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    interval coincides with the sending of these reference frames.  If
    pushing happens during an application limited period, there will be
    no data to push with and thus no chance of increasing the nominal
@@ -1146,6 +1164,20 @@ Internet-Draft                  C4 Design                   October 2026
    data, and will only enter the the pushing state when the last period
    was not application limited.
 
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 21]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
 7.2.  Variable Pushing Rate
 
    C4 tests for available bandwidth at regular pushing intervals (see
@@ -1168,21 +1200,12 @@ Internet-Draft                  C4 Design                   October 2026
       CWIN, the next pushing will happen at 25%, otherwise it will
       remain at 6.25%
 
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 21]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    If the observed ratio of ECN-CE marks is greater than zero, we will
    use it to modulate the amount of pushing.  We leave the pushing rate
    at 6.25% if the previous pushing attempt was not successful, but
    otherwise we pick a value intermediate between 25% (if 0 ECN marks)
-   and 6.25% (if the ratio of ECN marks approaches the threshold).
+   and 6.25% (if the ratio of ECN marks approaches the threshold).  (See
+   Section 10.6 for later updates on handling ECN marks.)
 
    As explained in Section 6.3, if three consecutive pushing attempts
    result in significant increases, C4 detects that the underlying
@@ -1196,6 +1219,20 @@ Internet-Draft                  C4 Design                   October 2026
    the increase in the sending rate, but multiple simulation shows that
    was too high and caused lower performance.  We now set that threshold
    to 1/4 of the increase in the sending rate.
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 22]
+
+Internet-Draft                  C4 Design                  December 2026
+
 
 7.3.  Pushing rate and Cascades
 
@@ -1223,17 +1260,6 @@ Internet-Draft                  C4 Design                   October 2026
    to startup mode if a lot of capacity is available.  This is something
    that we intend to test, but have not implemented yet.
 
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 22]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
 7.4.  Adaptation to ECN/L4S
 
    Tests with L4S active queue management showed the tension between the
@@ -1253,6 +1279,16 @@ Internet-Draft                  C4 Design                   October 2026
    building a queue of 1.5ms.  In the same conditions, C4 would have
    increased the rate by 25% after 6 RTT in the aggressive scenario,
    thus triggering a high rate of marking.
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 23]
+
+Internet-Draft                  C4 Design                  December 2026
+
 
    The cascade process made the problem even worse.  If a push at 6.25%
    does increase the nominal rate, the next push will be at 25%. If that
@@ -1281,15 +1317,6 @@ Internet-Draft                  C4 Design                   October 2026
 
    The "probe level" is updated after the recovery phase as follow:
 
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 23]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    *  if the previous probe was successful and did not result in a high
       rate of ECN/CE marks, increase the probe level by 1.  If the probe
       level was already at 3, reenter the startup phase.
@@ -1304,6 +1331,21 @@ Internet-Draft                  C4 Design                   October 2026
    *  if the previous probe was not successful and did result in a high
       rate of ECN/CE marks, move to probe level 0.
 
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 24]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    This logic treats the CE marking differently from other congestion
    signals, because the CE marks are an intentional indication of
    congestion by the network, and is thus less ambiguous than delay
@@ -1313,6 +1355,9 @@ Internet-Draft                  C4 Design                   October 2026
    networks, whithout spuriously reentering the startup phase and
    causing packet losses.  It is equivalent to the previous logic when
    the network does not support L4S.
+
+   Later experiments showed that this design would not actually match
+   the requirements for L4S compatibility, see Section 10.6.
 
 8.  Revisiting the Initial Phase
 
@@ -1334,18 +1379,6 @@ Internet-Draft                  C4 Design                   October 2026
    and the initial RTT was large enough, but in many case it was not and
    became a limiting factor.
 
-
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 24]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
 8.1.  Why not increasing Max RTT during Initial phase?
 
    In the initial phase, the algorithm tries to discover the bandwidth
@@ -1361,6 +1394,14 @@ Internet-Draft                  C4 Design                   October 2026
    We tried to develop simple rules to classify the delay measurements
    between caused by jitter, and caused by congestion.  If we could do
    that, we would be able to increase the max RTT safely, when
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 25]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    appropriate.  However, we could not find variables that were both
    easy to monitor and well correlated with the actual cause of the
    delay.
@@ -1394,14 +1435,6 @@ Internet-Draft                  C4 Design                   October 2026
    When the initial phase completes, we retain as estimate of the data
    rate the highest value measured so far.  We also want to obtain a
    reasonable estimate of the "max RTT".  In the Reno logic, the
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 25]
-
-Internet-Draft                  C4 Design                   October 2026
-
-
    "ssthresh" is set to half the CWND value before congestion is
    detected.  C4 will not use the ssthresh variable after exiting the
    Initial phase, but it can set the max RTT to the quotient of ssthresh
@@ -1415,6 +1448,15 @@ Internet-Draft                  C4 Design                   October 2026
    to a drop in path bandwidth, resolving the issues with the cascade
    design, and improve the handling of the "careful resume" scenario in
    the initial phase.
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 26]
+
+Internet-Draft                  C4 Design                  December 2026
+
 
 9.1.  Reaction to a drop in path bandwidth
 
@@ -1453,9 +1495,23 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 26]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 27]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
     ^
@@ -1509,13 +1565,13 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 27]
+Huitema, et al.           Expires 19 June 2027                 [Page 28]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    By default, C4 tries small rate increases during pushes, 6.25% by
-   default or 3.25% if the path is providing ECN feedback.  If the
+   default or 3.125% if the path is providing ECN feedback.  If the
    pushing detects available capacity, C4 may try larger increases, such
    as 25%, 50%, 100% or even 200%, inorder to quickly adapt to the new
    path capacity.  However, trying larger increases has a risk: if the
@@ -1565,9 +1621,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 28]
+Huitema, et al.           Expires 19 June 2027                 [Page 29]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    This leaves a choice for the second level of the cascade.  We tried
@@ -1621,9 +1677,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 29]
+Huitema, et al.           Expires 19 June 2027                 [Page 30]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    The BBR probe BW or the BBR cascade stop when the measured rate stops
@@ -1677,9 +1733,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 30]
+Huitema, et al.           Expires 19 June 2027                 [Page 31]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    The merged state also caused regressions in the testing of competiton
@@ -1733,9 +1789,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 31]
+Huitema, et al.           Expires 19 June 2027                 [Page 32]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    +==============+=========+=========+=========+============+=========+
@@ -1789,9 +1845,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 32]
+Huitema, et al.           Expires 19 June 2027                 [Page 33]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    necessary in high jitter situations.  In fact, we do see cases where
@@ -1845,9 +1901,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 33]
+Huitema, et al.           Expires 19 June 2027                 [Page 34]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    compromise: trimming the nominal rate quickly does reduce the queues
@@ -1901,9 +1957,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 34]
+Huitema, et al.           Expires 19 June 2027                 [Page 35]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    +=============================+========+========+========+==========+
@@ -1957,9 +2013,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 35]
+Huitema, et al.           Expires 19 June 2027                 [Page 36]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    +================================+=====+=====+=======+==============+
@@ -2013,9 +2069,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 36]
+Huitema, et al.           Expires 19 June 2027                 [Page 37]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
       +=================+==========+==========+==========+==========+
@@ -2069,9 +2125,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 37]
+Huitema, et al.           Expires 19 June 2027                 [Page 38]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
        +====================+========+========+========+==========+
@@ -2120,14 +2176,14 @@ Internet-Draft                  C4 Design                   October 2026
    Initial phase, because during that phase the pacing rate is twice the
    nominal rate.  It is set to a quarter of the RTT of data after the
    pushing phase, because during that phase the pacing rate is 5/4 of
-   the nominal rate.
+   the nominal rate.  (The estimate after the Initial phase was later
+   refined, see Section 10.5.)
 
 
 
-
-Huitema, et al.           Expires 23 April 2027                [Page 38]
+Huitema, et al.           Expires 19 June 2027                 [Page 39]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    Upon entering recovery, the pacing rate is set as a function of the
@@ -2181,9 +2237,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 39]
+Huitema, et al.           Expires 19 June 2027                 [Page 40]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
 10.3.  Revisiting support for Wi-Fi
@@ -2237,9 +2293,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 40]
+Huitema, et al.           Expires 19 June 2027                 [Page 41]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    The performance for the Wi-Fi test improved immediately after this
@@ -2276,6 +2332,276 @@ Internet-Draft                  C4 Design                   October 2026
    slghtly more fair results in competition scenarios.  We adopted it in
    the specification.
 
+10.5.  Reducing losses in the Initial phase
+
+   When we added the measurement of packet losses to our test reports,
+   we found that C4 was causing a lot of losses during the Initial
+   phase, up to 18% of packets in a short connection at 200 Mbps.  C4
+   was sending at twice the nominal rate until the nominal rate had not
+   increased for three eras.  If the bottleneck buffer holds less than
+   three RTT of traffic, it overflows before C4 exits the Initial phase.
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 42]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   The obvious fixes are to exit earlier, or to exit when the RTT
+   increases.  That is what Hystart does, and we know that it causes
+   early exits when the path exhibits high delay jitter.  Every change
+   to the Initial phase has to be tested against jitter, and also has to
+   be tested in competition, because leaving the Initial phase early is
+   an easy way to lose the competition against connections that do not.
+
+10.5.1.  From on-off tests to a continuous signal
+
+   We first tried to keep the existing logic, and add a test: if a queue
+   is building up and the nominal rate is not growing, stop pacing at
+   twice the nominal rate.  This did reduce the losses, but the
+   transfers became slower on the links with the highest jitter, with an
+   average of 5.0 seconds instead of 4.2 on the worst link.  The Initial
+   phase is a control loop in which the effect of a decision is only
+   visible one RTT later.  Applying on-off decisions to such loops is
+   known to make the control shaky.
+
+   We looked instead for a continuous signal.  When C4 paces at twice
+   the nominal rate and the path is not saturated, the nominal rate
+   doubles after one RTT.  If it only increases by 25%, then we are
+   probably close to the capacity of the path.  The ratio between the
+   growth of the nominal rate and the push that was in force one RTT
+   before, which we call the "efficiency" of the push, provides the
+   signal that we need.  We use it in three ways:
+
+   *  The pacing rate varies continuously between 2 times and 9/8th of
+      the nominal rate, as a function of the square of the efficiency.
+      Using the square causes the pacing rate to drop early when the
+      growth slows down.  Dividing by the push in force one RTT before
+      is important: after slowing down, we cannot expect the rate to
+      double.
+
+   *  The exit condition is based on the accumulation of evidence.  Each
+      interval without growth counts for one, each interval with partial
+      growth counts for less, and intervals with full growth reset the
+      count.  C4 exits after the equivalent of 3.5 quarter-RTT intervals
+      without growth.
+
+   *  The fraction of the push that was not delivered is a measure of
+      the queue that C4 created.  We use it to set the backlog (see
+      Section 10.2) instead of assuming that the Initial phase always
+      creates one full RTT of backlog.  In a simulation that we analyzed
+      in detail, the computed backlog was 0.62 RTT, and the queue
+      measured from the RTT samples was 0.61 RTT.
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 43]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   The computation is performed four times per RTT.  The signal remains
+   one RTT old, but the decisions are spread over the RTT instead of
+   being taken once per era.
+
+10.5.2.  Not using the RTT as a signal
+
+   The efficiency only depends on the nominal rate, which keeps the
+   highest of the rate measurements.  A packet delayed by jitter may
+   cause a low measurement, but that does not reduce the nominal rate.
+   We considered or tried several alternatives:
+
+   *  Setting the pacing rate as a function of the queuing delay.  This
+      was fair when competing with other connections, but performed very
+      poorly on links with high jitter: the average duration of the test
+      transfers increased from 2.8 to 4.9 seconds.
+
+   *  Capping the pacing rate to the peak bandwidth observed on short
+      intervals.  On the link with the worst results, the average
+      duration increased from 4.2 to 13.1 seconds.
+
+   *  Comparing the receive rate to the send rate for the packets that
+      were just acknowledged.  This is attractive because it does not
+      require keeping an history of rates, and because it does not
+      depend on the application sending enough data.  However, if both
+      rates are computed on the same packets, their ratio is the ratio
+      of the send interval to the receive interval, and the difference
+      between the two intervals is the increase of the RTT.  It is thus
+      another measurement of the RTT, and is affected by jitter.  On a
+      path with a 40 ms RTT, a 10 ms variation of the delay looks like
+      20% of the data not being delivered.  The signal also becomes
+      weaker when the pacing rate is reduced, and does not detect
+      bottlenecks that drop packets without building queues.  We did not
+      simulate that alternative.
+
+10.5.3.  Application limited connections
+
+   The absence of growth only proves something if the application is
+   sending enough data.  C4 already computed a "push was not limited"
+   flag, but that flag is reset at the beginning of each era.  Our first
+   implementation used it at the end of each quarter-RTT interval.  If
+   the interval ended just after the beginning of an era, the connection
+   was mistakenly considered application limited, and the evidence of
+   "no growth" was lost.  This delayed the exit of the Initial phase in
+   about 20% of the simulations of a Cubic connection starting after a
+   C4 connection.  The solution is to evaluate the condition separately
+   for each interval.
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 44]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+10.5.4.  Results
+
+   The following table compares the simulations of our implementation
+   just before and just after this change.  The values are averages over
+   20 simulations per test:
+
+   +===============+================+=========+===========+===========+
+   | Test          | losses, before | losses, | duration, | duration, |
+   |               |                |   after |    before |     after |
+   +===============+================+=========+===========+===========+
+   | alone         |           4.2% |    0.4% |    4.64 s |    4.58 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | alone_200     |          17.6% |    0.0% |    1.15 s |    1.10 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | blackhole     |           4.8% |    0.1% |    5.66 s |    5.63 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | drop_and_back |           9.2% |    4.1% |    7.83 s |    7.60 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | low_and_up    |           4.7% |    1.2% |    7.99 s |    7.62 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | ecn           |           3.6% |    0.0% |    4.51 s |    4.48 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | wifi_bad      |           9.1% |    6.5% |    3.56 s |    3.55 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | wifi_fade     |           6.3% |    3.9% |    5.00 s |    5.04 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | vs_c4         |           4.9% |    1.3% |    4.44 s |    4.36 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | vs_cubic      |           2.3% |    1.0% |    3.40 s |    3.58 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | vs_bbr        |           7.0% |    0.2% |    2.72 s |    2.96 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | vs_bbr_lg     |           2.6% |    1.6% |   16.86 s |   19.59 s |
+   +---------------+----------------+---------+-----------+-----------+
+   | bbloat_bbr    |           0.0% |    0.0% |   15.26 s |   17.81 s |
+   +---------------+----------------+---------+-----------+-----------+
+
+                                 Table 14
+
+   We also simulated transfers over 24 links with different data rates,
+   latencies and patterns of jitter, with 40 simulations per link.  The
+   average loss rate drops from 14.2% to 9.0%. The average duration is
+   about the same, 2.80 seconds instead of 2.77 seconds, and so is the
+   duration on the worst link, 4.22 seconds instead of 4.18.
+
+   The media tests show no significant regression.  When a large C4
+   transfer starts during an audio and video call that also uses C4, the
+   maximum latency observed by the call drops from 525 ms to 419 ms.
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 45]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   The new design does not solve everything:
+
+   *  C4 is slower when competing against BBR.  The previous design was
+      gaining bandwidth by filling the queues, and C4 no longer does
+      that.
+
+   *  When a Cubic connection starts after a C4 connection, its share of
+      the bandwidth is still low.  That share depends a lot on the exact
+      time at which the Cubic connection starts.  When we varied that
+      time between 200 and 1100 ms, the average share of the Cubic
+      connection over the period when both were active was 19%, instead
+      of 18% with the previous design.  We believe that most of that
+      unfairness builds up after the Initial phase.
+
+10.6.  Not advertising L4S compatibility
+
+   C4 used to advertse L4S compatibility by marking its packets ECT(1)
+   (see {(ecn-v1}}).  A series of tests convinced us that the code was
+   not yet compatible with L4S.
+
+   We tested competition between C4 and Cubic, and found that with the
+   current code with C4 annoucing ECT(1) and Cubic announcing ECT(0), C4
+   was getting 90% of the bandwidth, leaving only 9% for Cubic.  We
+   verified the implementation of the DualQ AQM in the simulator, and
+   then compared the result with the result of a similar test with
+   Prague instead of C4.  In that test, Prague and Cubic shared the
+   bandwidth nearly equally, which implied that the simulation of DualQ
+   was working as intended.  Then, a test of C4 versus Cubic in the same
+   conditions showed again that C4 was getting 90% of the bandwidth.
+
+   The problem was due to two factors compounding each other.  First, C4
+   was relatively slow to react to CE marks, and ignores CE marks until
+   they exceeded 9.4% of packets.  At that point, Cubic in the classic
+   queue was experiencing a classic marking rate of about 0.2%, causing
+   poor performance.  Then, the nominal rate of C4 was "sticky": even
+   after noticing CE marks, the reduction could be canceled by the late
+   arrival of the next rate measurement.  Attempts to fix that with
+   narrow fixes were not really successful.
+
+   We concluded that C4 "as is" is not an L4S congestion control, and
+   switched to "classic" ECN:
+
+   *  C4 marks its packets ECT(0), so that dual queue routers handle
+      them in the classic queue,
+
+   *  C4 reacts to CE marks as to packet losses, as required by
+      [RFC3168]: any sample of ECN counts that includes CE marks causes
+      a congestion signal, with a rate reduction of 1/4.
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 46]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   *  C4 now exits that Initial state on CE marks as it would on losses.
+
+   The following table shows the share of the capacity obtained by the
+   connection that starts last, averaged over 10 simulations of 60
+   second competitions:
+
+             +=================+========+====================+
+             | Test            | ECT(1) | ECT(0), CE as loss |
+             +=================+========+====================+
+             | Cubic after C4  |     9% |                31% |
+             +-----------------+--------+--------------------+
+             | C4 after Cubic  |    90% |                70% |
+             +-----------------+--------+--------------------+
+             | Prague after C4 |     9% |                47% |
+             +-----------------+--------+--------------------+
+             | C4 after Prague |    90% |                53% |
+             +-----------------+--------+--------------------+
+             | C4 after C4     |    49% |                48% |
+             +-----------------+--------+--------------------+
+
+                                  Table 15
+
+   The link utilization remains at 97 to 98%.
+
 11.  State Machine
 
    The state machine for C4 has the following states:
@@ -2284,19 +2610,6 @@ Internet-Draft                  C4 Design                   October 2026
       twice the "nominal_CWND".  The connection exits startup if the
       "nominal_cwnd" does not increase for 3 consecutive round trips.
       When the connection exits startup, it enters "recovery".
-
-
-
-
-
-
-
-
-
-Huitema, et al.           Expires 23 April 2027                [Page 41]
-
-Internet-Draft                  C4 Design                   October 2026
-
 
    *  "resuming": management of careful resume, during which the CWND
       and pacing rate are pegged to the seed values.  The state lasts
@@ -2312,6 +2625,14 @@ Internet-Draft                  C4 Design                   October 2026
       connection goes back to "startup" if the last 3 pushing attemps
       have resulted in increases of "nominal rate", or enters "cruising"
       otherwise.
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 47]
+
+Internet-Draft                  C4 Design                  December 2026
+
 
    *  "cruising": the connection is sending using the "nominal_rate" and
       "nominal_max_rtt" value.  If congestion is detected, the
@@ -2349,9 +2670,24 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 42]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 48]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
                        Start
@@ -2405,9 +2741,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 43]
+Huitema, et al.           Expires 19 June 2027                 [Page 49]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
 12.  Security Considerations
@@ -2431,9 +2767,9 @@ Internet-Draft                  C4 Design                   October 2026
    [I-D.ietf-moq-transport]
               Nandakumar, S., Vasiliev, V., Swett, I., and A. Frindell,
               "Media over QUIC Transport", Work in Progress, Internet-
-              Draft, draft-ietf-moq-transport-22, 1 October 2026,
+              Draft, draft-ietf-moq-transport-23, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
-              transport-22>.
+              transport-23>.
 
    [RFC9438]  Xu, L., Ha, S., Rhee, I., Goel, V., and L. Eggert, Ed.,
               "CUBIC for Fast and Long-Distance Networks", RFC 9438,
@@ -2443,9 +2779,9 @@ Internet-Draft                  C4 Design                   October 2026
    [I-D.ietf-ccwg-bbr]
               Cardwell, N., Swett, I., and J. Beshay, "BBR Congestion
               Control", Work in Progress, Internet-Draft, draft-ietf-
-              ccwg-bbr-06, 6 July 2026,
+              ccwg-bbr-07, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-ccwg-
-              bbr-06>.
+              bbr-07>.
 
    [RFC6817]  Shalunov, S., Hazel, G., Iyengar, J., and M. Kuehlewind,
               "Low Extra Delay Background Transport (LEDBAT)", RFC 6817,
@@ -2461,9 +2797,9 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 44]
+Huitema, et al.           Expires 19 June 2027                 [Page 50]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
 
    [RFC3649]  Floyd, S., "HighSpeed TCP for Large Congestion Windows",
@@ -2517,10 +2853,21 @@ Internet-Draft                  C4 Design                   October 2026
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 45]
+Huitema, et al.           Expires 19 June 2027                 [Page 51]
 
-Internet-Draft                  C4 Design                   October 2026
+Internet-Draft                  C4 Design                  December 2026
 
+
+   [RFC9332]  De Schepper, K., Briscoe, B., Ed., and G. White, "Dual-
+              Queue Coupled Active Queue Management (AQM) for Low
+              Latency, Low Loss, and Scalable Throughput (L4S)",
+              RFC 9332, DOI 10.17487/RFC9332, January 2023,
+              <https://www.rfc-editor.org/info/rfc9332>.
+
+   [RFC3168]  Ramakrishnan, K., Floyd, S., and D. Black, "The Addition
+              of Explicit Congestion Notification (ECN) to IP",
+              RFC 3168, DOI 10.17487/RFC3168, September 2001,
+              <https://www.rfc-editor.org/info/rfc3168>.
 
    [RFC9959]  Kuhn, N., Stephan, E., Fairhurst, G., Secchi, R., and C.
               Huitema, "Careful Resume: Convergence of Congestion
@@ -2560,6 +2907,13 @@ Authors' Addresses
    Email: snandaku@cisco.com
 
 
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 52]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    Cullen Jennings
    Cisco
    Email: fluffy@iii.ca
@@ -2573,4 +2927,42 @@ Authors' Addresses
 
 
 
-Huitema, et al.           Expires 23 April 2027                [Page 46]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 53]

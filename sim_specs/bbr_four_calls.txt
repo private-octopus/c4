@@ -15,5 +15,5 @@ qlog_dir: cclog
 qperf_log: bbr_four_calls_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 80000
-media_latency_max: 220000
+media_latency_max: 400000
 media_excluded: vmid

@@ -2545,12 +2545,13 @@ Internet-Draft                  C4 Design                  December 2026
    We tested competition between C4 and Cubic, and found that with the
    current code with C4 annoucing ECT(1) and Cubic announcing ECT(0), C4
    was getting 90% of the bandwidth, leaving only 9% for Cubic.  We
-   verified the implementation of the DualQ AQM in the simulator, and
-   then compared the result with the result of a similar test with
-   Prague instead of C4.  In that test, Prague and Cubic shared the
-   bandwidth nearly equally, which implied that the simulation of DualQ
-   was working as intended.  Then, a test of C4 versus Cubic in the same
-   conditions showed again that C4 was getting 90% of the bandwidth.
+   verified the implementation of the DualQ AQM [RFC9332] in the
+   simulator, and then compared the result with the result of a similar
+   test with Prague instead of C4.  In that test, Prague and Cubic
+   shared the bandwidth nearly equally, which implied that the
+   simulation of DualQ was working as intended.  Then, a test of C4
+   versus Cubic in the same conditions showed again that C4 was getting
+   90% of the bandwidth.
 
    The problem was due to two factors compounding each other.  First, C4
    was relatively slow to react to CE marks, and ignores CE marks until
@@ -2567,9 +2568,8 @@ Internet-Draft                  C4 Design                  December 2026
    *  C4 marks its packets ECT(0), so that dual queue routers handle
       them in the classic queue,
 
-   *  C4 reacts to CE marks as to packet losses, as required by
-      [RFC3168]: any sample of ECN counts that includes CE marks causes
-      a congestion signal, with a rate reduction of 1/4.
+
+
 
 
 
@@ -2577,6 +2577,10 @@ Huitema, et al.           Expires 19 June 2027                 [Page 46]
 
 Internet-Draft                  C4 Design                  December 2026
 
+
+   *  C4 reacts to CE marks as to packet losses, as required by
+      [RFC3168]: any sample of ECN counts that includes CE marks causes
+      a congestion signal, with a rate reduction of 1/4.
 
    *  C4 now exits that Initial state on CE marks as it would on losses.
 
@@ -2622,10 +2626,6 @@ Internet-Draft                  C4 Design                  December 2026
       "pushing", or a congestion detection in a "cruising" state.  It
       remains in that state for at least one roundtrip, until the first
       packet sent in "recovery" is acknowledged.  Once that happens, the
-      connection goes back to "startup" if the last 3 pushing attemps
-      have resulted in increases of "nominal rate", or enters "cruising"
-      otherwise.
-
 
 
 
@@ -2633,6 +2633,10 @@ Huitema, et al.           Expires 19 June 2027                 [Page 47]
 
 Internet-Draft                  C4 Design                  December 2026
 
+
+      connection goes back to "startup" if the last 3 pushing attemps
+      have resulted in increases of "nominal rate", or enters "cruising"
+      otherwise.
 
    *  "cruising": the connection is sending using the "nominal_rate" and
       "nominal_max_rtt" value.  If congestion is detected, the
@@ -2654,10 +2658,6 @@ Internet-Draft                  C4 Design                  December 2026
       initial state.
 
    These transitions are summarized in the following state diagram.
-
-
-
-
 
 
 

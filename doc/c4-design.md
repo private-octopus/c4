@@ -1834,7 +1834,7 @@ A series of tests convinced us that the code was not yet compatible with L4S.
 
 We tested competition between C4 and Cubic, and found that with the current code with
 C4 annoucing ECT(1) and Cubic announcing ECT(0), C4 was getting 90% of the bandwidth,
-leaving only 9% for Cubic. We verified the implementation of the DualQ AQM in the
+leaving only 9% for Cubic. We verified the implementation of the DualQ AQM {{RFC9332}} in the
 simulator, and then compared the result with the result of a similar test with Prague instead of C4.
 In that test, Prague and Cubic shared the bandwidth nearly equally, which implied
 that the simulation of DualQ was working as intended. Then, a test of

@@ -117,11 +117,11 @@ Internet-Draft              C4 Specification               December 2026
      10.2.  Informative References . . . . . . . . . . . . . . . . .  28
    Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  29
    Changes since previous versions . . . . . . . . . . . . . . . . .  29
-     Changes since draft-huitema-ccwg-c4-spec-05 . . . . . . . . . .  30
+     Changes since draft-huitema-ccwg-c4-spec-05 . . . . . . . . . .  29
      Changes since draft-huitema-ccwg-c4-spec-04 . . . . . . . . . .  31
      Changes since draft-huitema-ccwg-c4-spec-03 . . . . . . . . . .  31
      Changes since draft-huitema-ccwg-c4-spec-02 . . . . . . . . . .  31
-     Changes since draft-huitema-ccwg-c4-spec-01 . . . . . . . . . .  32
+     Changes since draft-huitema-ccwg-c4-spec-01 . . . . . . . . . .  31
      Changes since draft-huitema-ccwg-c4-spec-00 . . . . . . . . . .  32
    Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  32
 
@@ -1586,18 +1586,6 @@ Internet-Draft              C4 Specification               December 2026
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
               transport-23>.
 
-   [RFC9331]  De Schepper, K. and B. Briscoe, Ed., "The Explicit
-              Congestion Notification (ECN) Protocol for Low Latency,
-              Low Loss, and Scalable Throughput (L4S)", RFC 9331,
-              DOI 10.17487/RFC9331, January 2023,
-              <https://www.rfc-editor.org/info/rfc9331>.
-
-   [RFC9332]  De Schepper, K., Briscoe, B., Ed., and G. White, "Dual-
-              Queue Coupled Active Queue Management (AQM) for Low
-              Latency, Low Loss, and Scalable Throughput (L4S)",
-              RFC 9332, DOI 10.17487/RFC9332, January 2023,
-              <https://www.rfc-editor.org/info/rfc9332>.
-
    [RFC9406]  Balasubramanian, P., Huang, Y., and M. Olson, "HyStart++:
               Modified Slow Start for TCP", RFC 9406,
               DOI 10.17487/RFC9406, May 2023,
@@ -1617,15 +1605,6 @@ Changes since previous versions
 
    This section should be deleted before publication as an RFC
 
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 29]
-
-Internet-Draft              C4 Specification               December 2026
-
-
 Changes since draft-huitema-ccwg-c4-spec-05
 
    *  during the Initial phase, set the pacing rate as a function of the
@@ -1638,6 +1617,14 @@ Changes since draft-huitema-ccwg-c4-spec-05
    *  on exit of the Initial phase, do not set the nominal max RTT to a
       value larger than the measured RTT, which could happen if the
       connection was application limited
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 29]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    *  compute the sensitivity from the logarithm of the nominal rate,
       and use it to scale the rate reduction instead of the detection
@@ -1672,16 +1659,6 @@ Changes since draft-huitema-ccwg-c4-spec-05
    *  compute the loss rate over two eras instead of averaging it for
       each packet
 
-
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 30]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    *  mark packets as ECT(0) instead of ECT(1), and react to CE marks as
       to packet losses, instead of comparing the rate of CE marks to a
       threshold, see Section 5.4
@@ -1697,6 +1674,13 @@ Internet-Draft              C4 Specification               December 2026
 
    *  enter the Resuming state if the transport declares persistent
       congestion
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 30]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    *  set a floor of 2 packets per RTT for the pacing rate
 
@@ -1727,17 +1711,6 @@ Changes since draft-huitema-ccwg-c4-spec-02
    Added a "resuming" state for implementing the "careful resume"
    algorithm.
 
-
-
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 31]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    Separate "probing" state, which lasts just one RTT before success is
    evaluated, and a more aggressive "pushing" state, which lasts until
    rate measurements stop growing.  This replaces the use of "probe
@@ -1755,6 +1728,15 @@ Changes since draft-huitema-ccwg-c4-spec-01
    probing as previous trials succeed.
 
    Added implementation considerations.
+
+
+
+
+
+Huitema, et al.           Expires 19 June 2027                 [Page 31]
+
+Internet-Draft              C4 Specification               December 2026
+
 
 Changes since draft-huitema-ccwg-c4-spec-00
 
@@ -1786,14 +1768,6 @@ Authors' Addresses
 
    Suhas Nandakumar
    Cisco
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 32]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    Email: snandaku@cisco.com
 
 
@@ -1815,34 +1789,4 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 33]
+Huitema, et al.           Expires 19 June 2027                 [Page 32]

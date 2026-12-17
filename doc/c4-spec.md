@@ -42,8 +42,6 @@ informative:
    RFC9000:
    RFC9002:
    I-D.ietf-moq-transport:
-   RFC9331:
-   RFC9332:
    RFC9406:
    RFC9959:
 

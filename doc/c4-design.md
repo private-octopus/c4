@@ -87,6 +87,8 @@ informative:
 
    RFC9330:
    RFC9331:
+   RFC9332:
+   RFC3168:
    RFC9959:
    I-D.briscoe-iccrg-prague-congestion-control:
    ICCRG-LEO:
@@ -616,7 +618,7 @@ ack delay and the send delay as a divider is sufficient
 for stable operation, and does not cause the response
 delays that filtering would.
 
-## Early Congestion Modification
+## Early Congestion Notification {#ecn-v1}
 
 We want C4 to handle Early Congestion Notification in a manner
 compatible with the L4S design. For that, we monitor
@@ -652,6 +654,9 @@ results in a small number of acknowledgements per RTT.
 
 The reaction of C4 to an excess of CE marks is similar to the
 reaction to excess delays or to packet losses, see {{congestion}}.
+
+We later found that this design is not compatible with L4S, and
+C4 now uses "classic" ECN, see {{ecn-v2}}.
 
 # Competition with other algorithms
 
@@ -705,7 +710,7 @@ C4 will thus detect changing network conditions by monitoring
 
 1. Excessive increase of measured RTT (above the nominal Max RTT),
 2. Excessive rate of packet losses (but not mere Probe Time Out, see {{no-pto}}),
-3. Excessive rate of ECN/CE marks
+3. ECN/CE marks (initially, an excessive rate of ECN/CE marks, see {{ecn-l4s}})
 
 If any of these signals is detected, C4 enters a "recovery"
 state. On entering recovery, C4 reduces the `nominal_rate`
@@ -720,9 +725,10 @@ signal. For packet losses, it is set to `1/4`, similar to the
 value used in Cubic. For delay based losses, it is proportional to the
 difference between the measured RTT and the target RTT divided by
 the acceptable margin, capped to `1/4`. If the signal
-is an ECN/CE rate, we may
-use a proportional reduction coefficient in line with
-{{RFC9331}}, again capped to `1/4`.
+is an ECN/CE rate, we initially
+used a proportional reduction coefficient in line with
+{{RFC9331}}, again capped to `1/4`. This was later replaced by
+using the same reactions as for packet losses (see {{ecn-v2}}).
 
 During the recovery period, target CWND and pacing rate are set
 to a fraction of the "nominal rate" multiplied by the
@@ -791,7 +797,7 @@ The aggressiveness of C4 is driven by several considerations:
 * the coefficient `beta` used during response to congestion events,
 * the delay threshold above a nominal value to detect congestion,
 * the ratio of packet losses considered excessive,
-* the ratio of ECN marks considered excessive.
+* the ratio of ECN marks considered excessive (no longer used, see {{ecn-v2}}).
 
 We clearly want to have some or all of these parameters depend
 on how much resource the flow is using.
@@ -888,10 +894,10 @@ For the loss threshold, the rule is:
 loss_threshold = 0.02 + 0.50 * (1-sensitivity);
 ~~~
 
-For the CE mark threshold, the rule is:
+For the CE mark threshold, the rule was:
 
 ~~~
-loss_threshold = 1/32 + 1/32 * (1-sensitivity);
+ce_threshold = 1/32 + 1/32 * (1-sensitivity);
 ~~~
 
 This very simple change allowed us to stabilize the results. In our
@@ -904,6 +910,9 @@ a couple of such tests in our test suite with total capacity higher than
 20Mbps, and for those tests the dependency on initial conditions remain.
 We will revisit the definition of the curve, probably to have the sensitivity
 follow the logarithm of data rate.
+
+Notice: we later discovered that these changes, while promising,
+were insufficient to obtain compatibility with L4S, see {{ecn-v2}}.
 
 ## Cascade of Increases {#cascade}
 
@@ -922,7 +931,8 @@ from 10 to 65 Mbps after 185 RTT -- by which time the LEO station might
 have connected to a different orbiting satellite. To go faster, we implement
 a "cascade": if the previous pushes at 6.25% was successful, the next
 pushing will use 25% (see {{variable-pushing}}), or an intermediate
-value if the observed ratio of ECN marks is greater than 0. If three successive pushes
+value if the observed ratio of ECN marks is greater than 0 (an idea later
+replaced by probe levels, see {{ecn-v1}}). If three successive pushes
 all result in increases of the
 nominal rate, C4 will reenter the "startup" mode, during which each RTT
 can result in a 100% increase of rate and CWND.
@@ -1016,6 +1026,7 @@ use it to modulate the amount of pushing. We leave the pushing rate
 at 6.25% if the previous pushing attempt was not successful, but
 otherwise we pick a value intermediate between 25% (if 0 ECN marks)
 and 6.25% (if the ratio of ECN marks approaches the threshold).
+(See {{ecn-v2}} for later updates on handling ECN marks.)
 
 As explained in {{cascade}}, if three consecutive pushing attempts
 result in significant increases, C4 detects that the underlying network
@@ -1058,7 +1069,7 @@ and then maybe switch to startup mode if a lot of capacity is
 available. This is something that we intend to test, but have not
 implemented yet.
 
-## Adaptation to ECN/L4S
+## Adaptation to ECN/L4S {#ecn-l4s}
 
 Tests with L4S active queue management showed the tension between the
 periodic updates and L4S goal to minimize queue sizes. Typical L4S deployment
@@ -1112,6 +1123,9 @@ factors such as delay jitter or random transmission issues. Simulations show tha
 this logic allows to quickly discover the available capacity in L4S networks, whithout spuriously
 reentering the startup phase and causing packet losses. It is equivalent to the
 previous logic when the network does not support L4S.
+
+Later experiments showed that this design would not actually match the
+requirements for L4S compatibility, see {{ecn-v2}}.
 
 # Revisiting the Initial Phase
 
@@ -1267,7 +1281,7 @@ because the path capacity increased. We use these measurements to tune the
 rate at which C4 is pushing. 
 
 By default, C4 tries small rate increases during pushes, 6.25% by default
-or 3.25% if the path is providing ECN feedback. If the pushing detects
+or 3.125% if the path is providing ECN feedback. If the pushing detects
 available capacity, C4 may try larger increases, such as 25%, 50%, 100%
 or even 200%, inorder to quickly adapt to the new path capacity. However,
 trying larger increases has a risk: if the increased rate exceeds the
@@ -1812,6 +1826,47 @@ The new design does not solve everything:
   period when both were active was 19%, instead of 18% with
   the previous design. We believe that most of that unfairness
   builds up after the Initial phase.
+
+## Not advertising L4S compatibility {#ecn-v2}
+
+C4 used to advertse L4S compatibility by marking its packets ECT(1) (see {(ecn-v1}}).
+A series of tests convinced us that the code was not yet compatible with L4S.
+
+We tested competition between C4 and Cubic, and found that with the current code with
+C4 annoucing ECT(1) and Cubic announcing ECT(0), C4 was getting 90% of the bandwidth,
+leaving only 9% for Cubic. We verified the implementation of the DualQ AQM {{RFC9332}} in the
+simulator, and then compared the result with the result of a similar test with Prague instead of C4.
+In that test, Prague and Cubic shared the bandwidth nearly equally, which implied
+that the simulation of DualQ was working as intended. Then, a test of
+C4 versus Cubic in the same conditions showed again that C4 was getting 90% of the bandwidth.
+
+The problem was due to two factors compounding each other. First, C4 was relatively slow to react to CE marks,
+and ignores CE marks until they exceeded 9.4% of packets. At that point, Cubic in the classic queue
+was experiencing a classic marking rate of about 0.2%, causing poor performance. Then, the
+nominal rate of C4 was "sticky": even after noticing CE marks, the reduction could be canceled by
+the late arrival of the next rate measurement. Attempts to fix that with narrow fixes
+were not really successful.
+
+
+We concluded that C4 "as is" is not an L4S congestion control, and switched to "classic" ECN:
+
+* C4 marks its packets ECT(0), so that dual queue routers handle them in the classic queue,
+* C4 reacts to CE marks as to packet losses, as required by {{RFC3168}}: any sample
+  of ECN counts that includes CE marks causes a congestion signal, with a rate reduction of 1/4.
+* C4 now exits that Initial state on CE marks as it would on losses.
+
+The following table shows the share of the capacity obtained by the connection that starts
+last, averaged over 10 simulations of 60 second competitions:
+
+| Test | ECT(1) | ECT(0), CE as loss |
+| ---- | ---:| ---:|
+| Cubic after C4 | 9% | 31% |
+| C4 after Cubic | 90% | 70% |
+| Prague after C4 | 9% | 47% |
+| C4 after Prague | 90% | 53% |
+| C4 after C4 | 49% | 48% |
+
+The link utilization remains at 97 to 98%.
 
 # State Machine
 

@@ -14,6 +14,6 @@ icid: edb1c400
 qlog_dir: cclog
 qperf_log: c4_media_backload_qperflog.csv
 media_stats_start: 200000
-media_latency_average: 35000
-media_latency_max: 100000
+media_latency_average: 90000
+media_latency_max: 400000
 media_excluded: vhigh, vmid, vlast

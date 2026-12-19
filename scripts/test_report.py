@@ -31,6 +31,10 @@ from pathlib import Path
 import pandas as pd
 import traceback
 
+# Times, RTT and latencies are in microseconds in the stats files
+US_TO_S = 1.0e-6
+US_TO_MS = 1.0e-3
+
 # dict of valid algorithms
 algo_dict = {
     "c4":0,
@@ -44,8 +48,8 @@ test_groups = [
     [ "compete", [ "vs_bbr", "vs_c4", "vs_cubic", "after_c4", "before_c4", "vs_c4_lg", "vs_c4_lg2", "vs_bbr_lg", "vs_bbr_lg2", "vs_cubic_lg", "vs_cubic_lg2", "cubic_leaves"], "time", "Competition" ],
     [ "buffer bloat", [ "bbloat", "bbloat_c4", "bbloat_bbr", "bbloat_cubic" ], "time", "Buffer bloat" ],
     [ "wifi", [ "wifi_bad", "wifi_fade", "wifi_suspension", "wifi_bad_bbr", "wifi_bad_c4", "wifi_bad_cubic" ], "time", "Wi-Fi"],
-    [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr" ], "time", "ECN" ],
-    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls" ], "media", "Media" ],
+    [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr", "ecn_c4_lg", "ecn_cubic_lg", "ecn_bbr_lg" ], "time", "ECN" ],
+    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls", "media_blackhole" ], "media", "Media" ],
 ]
 
 
@@ -70,6 +74,18 @@ class test_report:
     def average(self, metric, scale=1):
         x = self.df[metric].mean() * scale
         return safe_round(x)
+
+    def average_f(self, metric, scale=1.0):
+        x = self.df[metric].mean() * scale
+        return 0.0 if math.isnan(x) else x
+
+    def top90_f(self, metric, scale=1.0):
+        x = self.df[metric].quantile(q=0.9, interpolation='linear') * scale
+        return 0.0 if math.isnan(x) else x
+
+    def top90_combo_f(self, metric_a, metric_b, scale=1.0):
+        x = (self.df[metric_a] + self.df[metric_b]).quantile(q=0.9, interpolation='linear') * scale
+        return 0.0 if math.isnan(x) else x
 
     def average_2d(self, metric, scale=1):
         x = 0.0
@@ -149,7 +165,8 @@ class report_list:
                             self.test_cases[tc].alg_report[algo_rank] = rp
 
 
-    def do_metric_report(self, F, grp, tl, title, report_attr, value_fn, suffix=""):
+    # digits: None to print the value as is, else the number of decimals
+    def do_metric_report(self, F, grp, tl, title, report_attr, value_fn, suffix="", digits=None):
         top = " " + title + " for " + grp + " tests"
 
         F.write("### " + top + "\n\n")
@@ -177,7 +194,8 @@ class report_list:
                     sm += " |"
                 else:
                     x = value_fn(reports[i])
-                    sm += " " + str(x) + suffix + " |"
+                    sx = str(x) if digits is None else f"{x:.{digits}f}"
+                    sm += " " + sx + suffix + " |"
                     if x > 0:
                         has_metric = True
             if has_metric:
@@ -188,16 +206,16 @@ class report_list:
 
     def do_case_metrics(self, F, grp, tl, metric_type):
         if metric_type == 'time':
-            self.do_metric_report(F, grp, tl, "average time", 'alg_report', lambda rp: rp.average('time'))
-            self.do_metric_report(F, grp, tl, "top 90% time", 'alg_report', lambda rp: rp.top90('time'))
-            self.do_metric_report(F, grp, tl, "average RTT", 'q_alg_report', lambda rp: rp.average('ave_rtt'))
-            self.do_metric_report(F, grp, tl, "top 90% of RTT + standard deviation", 'q_alg_report', lambda rp: rp.top90_combo('ave_rtt', 'std_rtt'))
+            self.do_metric_report(F, grp, tl, "average time (s)", 'alg_report', lambda rp: rp.average_f('time', US_TO_S), digits=2)
+            self.do_metric_report(F, grp, tl, "top 90% time (s)", 'alg_report', lambda rp: rp.top90_f('time', US_TO_S), digits=2)
+            self.do_metric_report(F, grp, tl, "average RTT (ms)", 'q_alg_report', lambda rp: rp.average_f('ave_rtt', US_TO_MS), digits=0)
+            self.do_metric_report(F, grp, tl, "top 90% of RTT + standard deviation (ms)", 'q_alg_report', lambda rp: rp.top90_combo_f('ave_rtt', 'std_rtt', US_TO_MS), digits=0)
             if grp in ('compete', 'wifi', 'buffer bloat'):
                 self.do_metric_report(F, grp, tl, "average load", 'q_alg_report', lambda rp: rp.average('load', 100), suffix="%")
                 self.do_metric_report(F, grp, tl, "top 90% load", 'q_alg_report', lambda rp: rp.top90('load', 100), suffix="%")
         else:
-            self.do_metric_report(F, grp, tl, "average av_latency", 'alg_report', lambda rp: rp.average('av_latency'))
-            self.do_metric_report(F, grp, tl, "top 90% max_latency", 'alg_report', lambda rp: rp.top90('max_latency'))
+            self.do_metric_report(F, grp, tl, "average av_latency (ms)", 'alg_report', lambda rp: rp.average_f('av_latency', US_TO_MS), digits=0)
+            self.do_metric_report(F, grp, tl, "top 90% max_latency (ms)", 'alg_report', lambda rp: rp.top90_f('max_latency', US_TO_MS), digits=0)
         self.do_metric_report(F, grp, tl, "average packet loss rate", 'q_alg_report', lambda rp: rp.average_2d('loss_rate', 100), suffix="%")
 
     def do_report(self, F):
@@ -213,7 +231,7 @@ class report_list:
         if len(self.test_cases) > len(self.reported):
             F.write("## others\n")
             F.write("Here the statistics for the other test cases.\n\n")
-            F.write("| average time | c4 | bbr | cubic |\n")
+            F.write("| average time (s) | c4 | bbr | cubic |\n")
             F.write("|----| ---:| ---:| ---:|\n")
             for tc in self.test_cases:
                if not tc in self.reported:
@@ -224,8 +242,8 @@ class report_list:
                         if self.test_cases[tc].alg_report[i] == None:
                             sm += " |"
                         else:
-                            x = self.test_cases[tc].alg_report[i].average('time')
-                            sm += " " + str(x) + " |"
+                            x = self.test_cases[tc].alg_report[i].average_f('time', US_TO_S)
+                            sm += " " + f"{x:.2f}" + " |"
                         if x > 0:
                             has_metric = True
                     if has_metric:

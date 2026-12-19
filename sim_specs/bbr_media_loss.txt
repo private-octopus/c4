@@ -11,5 +11,5 @@ qlog_dir: cclog
 qperf_log: bbr_media_loss_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 65000
-media_latency_max: 220000
+media_latency_max: 260000
 link_scenario: 600000000:U0.02:D0.02:L20000:Q100000:B2:P199

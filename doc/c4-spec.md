@@ -72,8 +72,8 @@ The two main variables describing the state of a flow are the
 "nominal max RTT" (see {{nominal-max-rtt}}).
 C4 organizes the management of the flow through a series of
 states: Initial, during which the first assessment of nominal-rate
-and nominal max RTT are obtained, Resuming for the implementation
-of careful resume {{RFC9959}}, Recovery in which a flow is
+and nominal max RTT are obtained, possibly starting from remembered
+values to implement careful resume {{RFC9959}}, Recovery in which a flow is
 stabilized after the Initial, Probing or Pushing phase, Cruising during which
 a flow uses the nominal rate, Probing during which the flow
 tries to discover whether more resource mighht be available and Pushing during which the flow
@@ -153,9 +153,9 @@ The "congested" condition is defined as being in the
 recovery state and having either entered that state due
 to a congestion event, or having received a congestion
 event after entering recovery. There is one exception: if the
-congestion event was received in the Resuming state,
-measurements received during recovery do update the
-nominal rate without a cap, see {{c4-resuming}}.
+congestion event was received in the Initial state before the
+seed was verified, measurements received during recovery do update the
+nominal rate without a cap, see {{initial-seeded}}.
 
 Updating the nominal rate without a cap
 in these conditions would cause a congestion bounce: the
@@ -235,7 +235,7 @@ In addition to the nominal rate and nominal MAX RTT,
 C4 maintains a set of variables tracking the evolution of the flow:
 
 
-- current state of the algorithm, which can be Initial, Resuming, Recovery,
+- current state of the algorithm, which can be Initial, Recovery,
   Cruising, Probing or Pushing.
 - running min RTT, an approximation of the min RTT for the flow,
 - number of eras without increase (see {{c4-initial}}),
@@ -272,14 +272,10 @@ The state machine for C4 has the following states:
   exits startup if the "nominal_cwnd" does not
   increase for 3 consecutive round trips. When the
   connection exits startup, it enters "recovery".
-* "resuming": management of careful resume, during which the CWND and pacing rate are
-  derived from the seed values. The state lasts for 2 eras,
-  giving enough time for the rate measurement to stabilize.
-  The eras are expanded if the connection is app limited,
-  to avoid exiting too early. After two eras, or at any time
-  if congestion is detected, the state transitions to recovery.
-  The growth of the rate then determines whether the next state is
-  "startup", "pushing" or "cruising".
+  When the application remembers the CWND and RTT of a previous
+  connection, or after persistent congestion, the startup state
+  begins with the remembered "seed" values, implementing
+  a variation of the "careful resume" algorithm (see {{RFC9959}}).
 * "recovery": the connection enters that state after
   "startup", "pushing", or a congestion detection in
   a "cruising" state. It remains in that state for
@@ -325,16 +321,9 @@ diagram.
                       v                        |
                  +----------+                  |
                  | Startup  |                  |
-                 +-|--|-----+                  |
-         +---------+  |                        | 
-         |            |                        |
-         v            |                        |
-   +----------+       |                        |
-   | Resuming |       |                        |
-   +-----|----+       |                        |
-         +---------+  |                        |
-                   |  |                        |
-                   v  v                        |
+                 +----|-----+                  |
+                      |                        |
+                      v                        |
                  +------------+                |
   +--+---------->|  Recovery  |                |
   ^  ^           +----|---|---+                |
@@ -433,8 +422,7 @@ The coefficient `alpha` for the different states is:
 
 state | alpha | comments
 ------|-------|----------
-Initial | 2 | See {{c4-initial}} for the setting of CWND, and {{initial-growth}} for the limit on the pacing rate
-Resuming | 1, then 5/4 | applied to the remembered values, see {{c4-resuming}}
+Initial | 2, or 5/4 | See {{c4-initial}} for the setting of CWND, {{initial-growth}} for the limit on the pacing rate, and {{initial-seeded}} for the use of remembered values
 Recovery | 15/16, 7/8 or 3/4 | (see {{draining}})
 Cruising | 1 |
 Probing | 33/32 or 17/16 | see {{c4-probing}} for rules on choosing 33/32 or 17/16
@@ -485,7 +473,8 @@ as specified in {{initial-growth}}.
 C4 will also exit the Initial state and enter Recovery if the 
 nominal rate does not increase for 3 consecutive eras,
 omitting the eras for which the transmission was
-"application limited". The increase is evaluated by comparing
+"application limited", or during which the sender was blocked
+by flow control. The increase is evaluated by comparing
 the growth of the nominal rate during the era
 to the growth allowed by the lowest value of
 `initial_alpha` during the last RTT.
@@ -606,6 +595,12 @@ packet was sent was larger than the product of the nominal rate and the running 
 That condition must be evaluated for each interval. An evaluation per era would not
 be reliable for the intervals that end shortly after the beginning of an era.
 
+An interval during which the sender was blocked by flow control, i.e., could not send
+because the peer's limit on the amount of data that can be sent on the connection or on a stream
+was reached, is handled as an application limited interval. The nominal rate still grows during
+such intervals when it starts from a low value, and they would otherwise be counted as "not
+application limited" although the growth of the rate is limited by the peer, not by the path.
+
 C4 exits the Initial state and enters Recovery if:
 
 ~~~
@@ -655,38 +650,75 @@ place until the end of the phase. If it was removed once
 `initial_alpha` reaches 2, the pacing rate could jump from 9/8 to 2 times
 the nominal rate after a temporary slow down.
 
-## Resuming state {#c4-resuming}
+### Entering the initial state with a seed {#initial-seeded}
 
-The resuming state is entered from the Initial state if the application remembers the CWND and RTT
-of a previous connection between the same endpoints. C4 computes two "seed" values:
-`seed_cwnd`, set to the remembered CWND, and `seed_rate`, set to the quotient of
-`seed_cwnd` by the smoothed RTT. The resuming state lasts for 2 eras:
+C4 enters the Initial state with "seed" values, implementing careful resume
+{{RFC9959}}, in two cases:
 
-* during the first era, the CWND and pacing rate are set to `seed_cwnd` and `seed_rate`.
-  This era is extended if the connection is "application limited",
-  to avoid exiting too early.
-* during the second era, the CWND and pacing rate are set to 5/4th of these values, in order to
-  find out whether more capacity is available.
+* when the application remembers the CWND and RTT of a previous connection
+  between the same endpoints: `seed_cwnd` is set to the remembered CWND, and `seed_rate`
+  to the quotient of `seed_cwnd` by the smoothed RTT,
+* when the transport declares persistent congestion, see {{transport-persistent-congestion}}.
 
-After 2 eras, or if a congestion signal is received before
-that, C4 enters recovery. The packets sent during the second era are acknowledged during
-that recovery. When it completes, C4 compares the nominal rate to `seed_rate`:
+In both cases, C4 then reduces `seed_rate` and `seed_cwnd` to 80% of these values,
+so that pushing 5/4 above the seed sends at the remembered rate. 
 
-* if the nominal rate is larger than 19/16th of `seed_rate`, the seed was much too low.
-  C4 re-enters the Initial state.
-* else, if the nominal rate is at least 17/16th of `seed_rate`, the seed was a bit too low.
-  C4 enters the Pushing state.
-* else, C4 enters the Cruising state.
+The seed is not a rate measurement. It may be out of date, or it may have been obtained
+on a different path. C4 does not use it to update the nominal rate. Instead, the seed sets the
+pacing rate and CWND until it is verified, as follows:
 
-If recovery was entered because of a congestion signal, the seed was probably too high. The packets sent
-at the seed rate were not all acknowledged when the signal was received,
-and the nominal rate underestimates the capacity of the path. The acknowledgements
-received during recovery measure the rate of the bottleneck. They are used to update the nominal
-rate, although a congestion was signalled.
+* `initial_alpha` is set to 5/4, and stays at 5/4 until the seed is verified. The progressive
+  increase of `initial_alpha` specified in {{initial-after-push}} only applies after that,
+  while the rules for CE marks apply at once,
+* the history of rates used to evaluate growth (see {{initial-growth}}) is filled with
+  the larger of the nominal rate and `seed_rate`, and the history of coefficients with 5/4,
+  so that the growth is measured against the seed,
+* the nominal max RTT is set to the smoothed RTT if the seed was remembered by the application,
+  or to the larger of its current value and the smoothed RTT after persistent congestion.
+  The remembered seed is only used after the first RTT measurement confirms
+  that the path RTT is close to the remembered RTT. At that point, the nominal max RTT is still
+  the default initial RTT of the transport, which would inflate the CWND if the path RTT is shorter,
+* `initial_cwnd` is set to `seed_cwnd`,
+* until the seed is verified, the pacing rate and CWND are computed as specified in
+  {{set_pace}}, using the larger of the nominal rate and `seed_rate` instead of the nominal rate:
+
+~~~
+base_rate = max(nominal_rate, seed_rate)
+pacing_rate = initial_alpha * base_rate
+cwnd = max(initial_cwnd, initial_alpha * base_rate * nominal_max_rtt)
+~~~
+
+The seed is verified when a rate measurement is at least equal to `seed_rate`.
+C4 then uses the nominal rate as in any other Initial state.
+
+A loss rate above the threshold received before the seed is verified indicates
+that the seed was too high. So do delay signals received before the seed is verified,
+once more than one era passed without growth. A single delay sample is not sufficient,
+because it may only reflect the queue created by sending a pacing quantum (see {{set_pace}}):
+on short paths, a quantum of 4 milliseconds exceeds the delay threshold.
+C4 then drops the seed:
+
+* if the nominal rate was measured, C4 exits the Initial state and enters Recovery, without
+  reducing the nominal rate. The packets sent at the seed rate were not all
+  acknowledged when the signal was received, and the nominal rate may underestimate
+  the capacity of the path. The acknowledgements received during that recovery
+  measure the rate of the bottleneck, and they update the nominal rate without the cap specified
+  in {{nominal-rate}}.
+* if no rate was measured yet, C4 restarts the Initial state without seed, with a CWND set
+  to the equivalent of 10 packets.
+
+An application limited sender may never send at the seed rate, and could not verify the seed.
+In the Initial state entered with a seed, the eras without growth are thus counted even if the
+transmission was application limited, unless the sender was blocked by flow control. The
+Initial state ends after 3 such eras, and C4 then uses the measured nominal rate.
+
+When exiting the Initial state entered with a seed, C4 does not compute the nominal max RTT from
+`initial_cwnd` as specified in {{c4-initial}}, because the CWND was derived from the seed,
+not from the growth of the window.
 
 ## Recovery state {#c4-recovery}
 
-The recovery state is entered from the Initial, Resuming, Probing or Pushing state,
+The recovery state is entered from the Initial, Probing or Pushing state,
 or from the Cruising state in case of congestion. 
 The coefficient `alpha_current` is set to 15/16. Because the multiplier
 is lower than 1, the new value of CWND may well be lower
@@ -725,9 +757,6 @@ There is one exception to these rules. If CE marks were received when entering r
 or during recovery, the queue at the bottleneck is full, even if the rate grew. C4 then
 does not push again: it resets the probe level to its default value and enters Cruising
 (see {{c4-cruising}}).
-
-The transitions after a recovery that follows the Resuming state
-are specified in {{c4-resuming}}.
 
 C4 re-enters "Initial" at the end of the recovery period if 
 high jitter requires restarting the Initial phase (see
@@ -926,7 +955,7 @@ A delay congestion signal is detected if:
 ~~~
 
 Delay signals are only considered for packets sent faster than the nominal rate,
-in the Probing, Pushing and Resuming states, as well as Initial under the conditions specified in {{c4-initial}}.
+in the Probing and Pushing states, as well as Initial under the conditions specified in {{c4-initial}} and {{initial-seeded}}.
 Such packets may be acknowledged during the following Recovery: their excess delay is then
 handled as a congestion event received during Recovery (see {{c4-recovery}}).
 
@@ -998,9 +1027,9 @@ As stated in {{c4-initial}} and {{c4-pushing}}, detecting
 a congestion in the Initial, Probing or Pushing state does not cause
 a change in the `nominal_rate` or `nominal_max_RTT`, because
 the pacing rate in these states is larger than the
-`nominal_rate`. The same is true during the second era of the Resuming state.
+`nominal_rate`, including when the Initial state was entered with a seed (see {{initial-seeded}}).
 Rate reduction only happens if recovery
-was entered from the Cruising state, or during the first era of the Resuming state.
+was entered from the Cruising state.
 
 ### Rate Reduction on Congestion {#rate-reduction}
 
@@ -1076,7 +1105,7 @@ needs to be verified. The interruption also
 lasted long enough to drain the queues created by C4.
 
 If the nominal rate is known, C4 clears the backlog, the loss window and the ECN state, and
-enters the Resuming state (see {{c4-resuming}}) with the seed values:
+enters the Initial state with the seed values (see {{initial-seeded}}):
 
 ~~~
 seed_rate = nominal_rate
@@ -1252,9 +1281,14 @@ This section should be deleted before publication as an RFC
   instead of comparing the rate of CE marks to a threshold, see {{process-ecn}}
 * process ECN counts in samples of at least 16 packets
 * exit an Initial state entered after a push on CE marks, as on losses, see {{c4-initial}}
-* during the second era of the Resuming state, send at 5/4th of the remembered rate, and use
-  the growth of the rate to select the next state, see {{c4-resuming}}
-* enter the Resuming state if the transport declares persistent congestion
+* replace the Resuming state by an Initial state entered with 80% of the remembered values,
+  pushing 5/4th above that seed and measuring the growth against it. The seed sets the pacing rate
+  and CWND until a rate measurement verifies it, but does not update the nominal rate.
+  Until then, the pacing coefficient stays at 5/4, and delay signals only drop the seed
+  after eras without growth. Application limited senders exit that state, see {{initial-seeded}}
+* enter the Initial state with a seed if the transport declares persistent congestion
+* do not count as "no growth" the eras and intervals during which the sender was blocked by
+  flow control, see {{initial-growth}}
 * set a floor of 2 packets per RTT for the pacing rate
 * specify the reset after path changes, and the recovery from spurious changes, see {{path-changes}}
 * align the text with the implementation: congestion events received during recovery, initial value of the nominal max RTT,

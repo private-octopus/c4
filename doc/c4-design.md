@@ -182,6 +182,8 @@ Over time, we updated C4 to:
   the largest path RTT to set the CWND, as explained in {{simplify}}
 * Improve the handling of congestion response, growth cascade and
   careful resume, as explained in {{revision-after-second-design}}
+* Replace the Resuming state by an Initial state entered with the remembered values,
+  as explained in {{resume-revisited}}
 
 # Studying the reaction to delays {#react-to-delays}
 
@@ -1422,6 +1424,10 @@ It might be possible to improve a bit more by some further tuning, for example
 exiting directly to cruising instead of recovery if the nominal rate matches the
 seed rate. This might be something for further work.
 
+Note: the Resuming state did not work for application limited senders,
+and was later replaced by an Initial state entered with the remembered values,
+see {{resume-revisited}}.
+
 # Revision after the third design {#revision-after-third-design}
 
 After presentation to the IETF during the meeting in Vienna in July 2026 (IETF 126),
@@ -1868,6 +1874,73 @@ last, averaged over 10 simulations of 60 second competitions:
 
 The link utilization remains at 97 to 98%.
 
+## Careful resume and application limited senders {#resume-revisited}
+
+The Resuming state described in {{revision-after-second-design}} worked well for
+bulk transfers, but not for application limited senders. In tests with a constant
+rate media stream and a series of outages, C4 entered Resuming after an outage
+long enough to cause persistent congestion, and then stayed there for the rest of the run:
+the era was restarted on every acknowledgement as long as the bytes in flight were lower than the
+seed CWND, and a media sender never fills that CWND.
+
+### Seeded Initial instead of Resuming
+
+We removed the Resuming state, and enter instead the Initial state with the
+remembered "seed" values. The Initial state already has what Resuming lacked:
+the evaluation of growth four times per RTT (see {{initial-losses}}) and rules for
+exiting when the sender is application limited. The eras without growth count even
+if the sender is application limited, so that a sender that never reaches the seed rate
+exits the Initial state at its measured rate.
+
+As in careful resume {{RFC9959}}, the seed is not treated as a rate estimate: it may be
+out of date, or obtained on a different path. The seed only sets the pacing rate; 
+the nominal rate is set by the measured after sending at the seed rate. A loss
+rate above the threshold before that drops the seed, as do delay signals after more than
+one era without growth.
+
+C4 starts at 80% of the seed, and pushes 25% above that, i.e., at the remembered rate,
+keeping the pacing coefficient at 5/4 until the seed is verified. Our first version
+pushed 25% above the full seed, which was too aggressive: a seed matching the path
+built a queue in the first round trip, and larger seeds caused many losses.
+On a 20 Mbps path with a 40 ms RTT and a 20 ms buffer, starting at 80% of the seed
+reduced the losses from 109 to 69 with a seed of twice the BDP, and from 321 to 179 with 4 times
+the BDP. C4 remains more aggressive than careful resume, which jumps to half the
+seed, because starting low costs a lot on long delay paths.
+
+### Flow control at the start of the connection
+
+Seeding the pacing rate is not sufficient to guarantee high speed transmission,
+because the sending rate may be limited by flow control. Many clients will only open flow
+control after receiving sufficient traffic. This can take several round trips,
+during which the sender will be blocked by flow control. C4 is careful to
+not mistake the resulting low data rate measurements for in indication of low
+network bandwidth.
+
+C4 does not count as "no growth" the eras and intervals during which the
+sender was blocked by flow control, in all Initial states. The satellite test then
+completes in 6.97 seconds on average, and in 6.97 seconds when starting at 80% of the seed,
+close to the 6.92 seconds previous observed before replacing the Resuming state.
+The satellite_loss test takes 9.75 seconds, against 9.90 seconds with the Resuming state.
+
+there may be ways to open the flow control at the start of a connection. This is
+tracked as a separate issue.
+
+### Results
+
+The test "media_blackhole" of the C4 test suite reproduces the original problem:
+audio and video over a 20 Mbps path with a 50 ms RTT, with all packets lost for one second
+starting at 3 seconds and again at 7 seconds. With the Resuming state, the CWND remained stuck
+at 68KB after the second outage. With the seeded Initial, C4 exits the Initial state after
+each outage and settles between 102KB and 112KB. The maximum latency was between 1340 and 1357 ms
+over 20 runs with the Resuming state. It is between 1253 and 1281 ms over 100 runs with the seeded
+Initial, the outages accounting for most of these values.
+
+After the outage, the frames still have a higher maximum latency than before,
+77 ms instead of 26 ms. An application limited sender exits the seeded Initial at its measured
+rate, and then paces at that rate, spreading the frames that are sent in bursts. Whether
+application limited senders should pace at a higher rate is a more general
+question, which we will study separately.
+
 # State Machine
 
 The state machine for C4 has the following states:
@@ -1877,12 +1950,9 @@ The state machine for C4 has the following states:
   exits startup if the "nominal_cwnd" does not
   increase for 3 consecutive round trips. When the
   connection exits startup, it enters "recovery".
-* "resuming": management of careful resume, during which the CWND and pacing rate are
-  pegged to the seed values. The state lasts for 2 eras,
-  giving enough time for the rate measurement to stabilize.
-  The eras are expanded if the connection is app limited,
-  to avoid exiting too early. After two eras, or at any time
-  if congestion is detected, the state transitions to recovery.
+  When the application remembers the CWND and RTT of a previous
+  connection, or after persistent congestion, the startup state
+  begins with the remembered "seed" values, see {{resume-revisited}}.
 * "recovery": the connection enters that state after
   "startup", "pushing", or a congestion detection in
   a "cruising" state. It remains in that state for
@@ -1925,16 +1995,9 @@ diagram.
                       v                        |
                  +----------+                  |
                  | Startup  |                  |
-                 +-|--|-----+                  |
-         +---------+  |                        | 
-         |            |                        |
-         v            |                        |
-   +----------+       |                        |
-   | Resuming |       |                        |
-   +-----|----+       |                        |
-         +---------+  |                        |
-                   |  |                        |
-                   v  v                        |
+                 +----|-----+                  |
+                      |                        |
+                      v                        |
                  +------------+                |
   +--+---------->|  Recovery  |                |
   ^  ^           +----|---|---+                |

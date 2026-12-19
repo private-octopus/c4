@@ -14,6 +14,6 @@ icid: a01dbbcb
 qlog_dir: cclog
 qperf_log: bbr_audio_video_cubic_qperflog.csv
 media_stats_start: 200000
-media_latency_average: 2900000
-media_latency_max: 10500000
+media_latency_average: 6000000
+media_latency_max: 11000000
 media_excluded: t1

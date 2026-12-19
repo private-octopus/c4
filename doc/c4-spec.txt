@@ -5,9 +5,9 @@
 Network Working Group                                         C. Huitema
 Internet-Draft                                      Private Octopus Inc.
 Intended status: Experimental                              S. Nandakumar
-Expires: 19 June 2027                                        C. Jennings
+Expires: 21 June 2027                                        C. Jennings
                                                                    Cisco
-                                                        16 December 2026
+                                                        18 December 2026
 
 
        Specification of Christian's Congestion Control Code (C4)
@@ -40,7 +40,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 19 June 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 1]
+Huitema, et al.           Expires 21 June 2027                  [Page 1]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -75,55 +75,55 @@ Table of Contents
      3.4.  Per era variables . . . . . . . . . . . . . . . . . . . .   7
    4.  States and Transition . . . . . . . . . . . . . . . . . . . .   7
      4.1.  Setting pacing rate, congestion window and quantum  . . .   9
-     4.2.  Initial state . . . . . . . . . . . . . . . . . . . . . .  12
+     4.2.  Initial state . . . . . . . . . . . . . . . . . . . . . .  11
        4.2.1.  Pacing as a function of growth  . . . . . . . . . . .  13
        4.2.2.  Reentering the initial state  . . . . . . . . . . . .  15
        4.2.3.  Entering the initial state after a successful push  .  15
-     4.3.  Resuming state  . . . . . . . . . . . . . . . . . . . . .  16
-     4.4.  Recovery state  . . . . . . . . . . . . . . . . . . . . .  17
-       4.4.1.  Restarting Initial if High Jitter . . . . . . . . . .  18
-     4.5.  Cruising state  . . . . . . . . . . . . . . . . . . . . .  18
-     4.6.  Probing state . . . . . . . . . . . . . . . . . . . . . .  18
-     4.7.  Pushing state . . . . . . . . . . . . . . . . . . . . . .  19
-   5.  Handling of congestion signals  . . . . . . . . . . . . . . .  20
-     5.1.  Variable Sensitivity  . . . . . . . . . . . . . . . . . .  21
-     5.2.  Detecting Excessive Delays  . . . . . . . . . . . . . . .  21
-     5.3.  Detecting Excessive Losses  . . . . . . . . . . . . . . .  22
-       5.3.1.  Do not react to Probe Time Out  . . . . . . . . . . .  22
-     5.4.  Detecting CE Marks  . . . . . . . . . . . . . . . . . . .  23
-     5.5.  Applying congestion signals . . . . . . . . . . . . . . .  23
-       5.5.1.  Rate Reduction on Congestion  . . . . . . . . . . . .  23
-       5.5.2.  Reaction to persistent congestion . . . . . . . . . .  24
-       5.5.3.  Persistent congestion declared by the transport . . .  25
-     5.6.  Trimming an overestimated nominal rate  . . . . . . . . .  25
-     5.7.  Draining the standing queues  . . . . . . . . . . . . . .  26
-   6.  Path changes  . . . . . . . . . . . . . . . . . . . . . . . .  26
-   7.  Implementation considerations . . . . . . . . . . . . . . . .  27
-     7.1.  Rate measurement should be conservative . . . . . . . . .  27
-     7.2.  Pacing and CPU load . . . . . . . . . . . . . . . . . . .  27
-     7.3.  Nominal max RTT on low latency links  . . . . . . . . . .  28
-   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  28
-   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  28
-   10. References  . . . . . . . . . . . . . . . . . . . . . . . . .  28
-     10.1.  Normative References . . . . . . . . . . . . . . . . . .  28
+       4.2.4.  Entering the initial state with a seed  . . . . . . .  16
+     4.3.  Recovery state  . . . . . . . . . . . . . . . . . . . . .  18
+       4.3.1.  Restarting Initial if High Jitter . . . . . . . . . .  19
+     4.4.  Cruising state  . . . . . . . . . . . . . . . . . . . . .  19
+     4.5.  Probing state . . . . . . . . . . . . . . . . . . . . . .  19
+     4.6.  Pushing state . . . . . . . . . . . . . . . . . . . . . .  20
+   5.  Handling of congestion signals  . . . . . . . . . . . . . . .  21
+     5.1.  Variable Sensitivity  . . . . . . . . . . . . . . . . . .  22
+     5.2.  Detecting Excessive Delays  . . . . . . . . . . . . . . .  22
+     5.3.  Detecting Excessive Losses  . . . . . . . . . . . . . . .  23
+       5.3.1.  Do not react to Probe Time Out  . . . . . . . . . . .  23
+     5.4.  Detecting CE Marks  . . . . . . . . . . . . . . . . . . .  24
+     5.5.  Applying congestion signals . . . . . . . . . . . . . . .  24
+       5.5.1.  Rate Reduction on Congestion  . . . . . . . . . . . .  24
+       5.5.2.  Reaction to persistent congestion . . . . . . . . . .  25
+       5.5.3.  Persistent congestion declared by the transport . . .  26
+     5.6.  Trimming an overestimated nominal rate  . . . . . . . . .  26
+     5.7.  Draining the standing queues  . . . . . . . . . . . . . .  27
+   6.  Path changes  . . . . . . . . . . . . . . . . . . . . . . . .  27
+   7.  Implementation considerations . . . . . . . . . . . . . . . .  28
+     7.1.  Rate measurement should be conservative . . . . . . . . .  28
+     7.2.  Pacing and CPU load . . . . . . . . . . . . . . . . . . .  28
+     7.3.  Nominal max RTT on low latency links  . . . . . . . . . .  29
+   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  29
+   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  29
+   10. References  . . . . . . . . . . . . . . . . . . . . . . . . .  29
+     10.1.  Normative References . . . . . . . . . . . . . . . . . .  29
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 2]
+Huitema, et al.           Expires 21 June 2027                  [Page 2]
 
 Internet-Draft              C4 Specification               December 2026
 
 
-     10.2.  Informative References . . . . . . . . . . . . . . . . .  28
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  29
-   Changes since previous versions . . . . . . . . . . . . . . . . .  29
-     Changes since draft-huitema-ccwg-c4-spec-05 . . . . . . . . . .  29
-     Changes since draft-huitema-ccwg-c4-spec-04 . . . . . . . . . .  31
-     Changes since draft-huitema-ccwg-c4-spec-03 . . . . . . . . . .  31
-     Changes since draft-huitema-ccwg-c4-spec-02 . . . . . . . . . .  31
-     Changes since draft-huitema-ccwg-c4-spec-01 . . . . . . . . . .  31
-     Changes since draft-huitema-ccwg-c4-spec-00 . . . . . . . . . .  32
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  32
+     10.2.  Informative References . . . . . . . . . . . . . . . . .  29
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  30
+   Changes since previous versions . . . . . . . . . . . . . . . . .  30
+     Changes since draft-huitema-ccwg-c4-spec-05 . . . . . . . . . .  30
+     Changes since draft-huitema-ccwg-c4-spec-04 . . . . . . . . . .  32
+     Changes since draft-huitema-ccwg-c4-spec-03 . . . . . . . . . .  32
+     Changes since draft-huitema-ccwg-c4-spec-02 . . . . . . . . . .  32
+     Changes since draft-huitema-ccwg-c4-spec-01 . . . . . . . . . .  33
+     Changes since draft-huitema-ccwg-c4-spec-00 . . . . . . . . . .  33
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  33
 
 1.  Introduction
 
@@ -136,13 +136,13 @@ Internet-Draft              C4 Specification               December 2026
    "nominal rate" (see Section 3.1) and the "nominal max RTT" (see
    Section 3.2).  C4 organizes the management of the flow through a
    series of states: Initial, during which the first assessment of
-   nominal-rate and nominal max RTT are obtained, Resuming for the
-   implementation of careful resume [RFC9959], Recovery in which a flow
-   is stabilized after the Initial, Probing or Pushing phase, Cruising
-   during which a flow uses the nominal rate, Probing during which the
-   flow tries to discover whether more resource mighht be available and
-   Pushing during which the flow tries to otain more resource -- see
-   Section 4.
+   nominal-rate and nominal max RTT are obtained, possibly starting from
+   remembered values to implement careful resume [RFC9959], Recovery in
+   which a flow is stabilized after the Initial, Probing or Pushing
+   phase, Cruising during which a flow uses the nominal rate, Probing
+   during which the flow tries to discover whether more resource mighht
+   be available and Pushing during which the flow tries to otain more
+   resource -- see Section 4.
 
    C4 divides the duration of the connection in a set of "eras", each
    corresponding to a packet round trip.  Transitions between protocol
@@ -165,7 +165,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 3]
+Huitema, et al.           Expires 21 June 2027                  [Page 3]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 4]
+Huitema, et al.           Expires 21 June 2027                  [Page 4]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -229,9 +229,9 @@ Internet-Draft              C4 Specification               December 2026
    The "congested" condition is defined as being in the recovery state
    and having either entered that state due to a congestion event, or
    having received a congestion event after entering recovery.  There is
-   one exception: if the congestion event was received in the Resuming
-   state, measurements received during recovery do update the nominal
-   rate without a cap, see Section 4.3.
+   one exception: if the congestion event was received in the Initial
+   state before the seed was verified, measurements received during
+   recovery do update the nominal rate without a cap, see Section 4.2.4.
 
    Updating the nominal rate without a cap in these conditions would
    cause a congestion bounce: the nominal rate is reduced because of a
@@ -277,7 +277,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 5]
+Huitema, et al.           Expires 21 June 2027                  [Page 5]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -314,8 +314,8 @@ Internet-Draft              C4 Specification               December 2026
    In addition to the nominal rate and nominal MAX RTT, C4 maintains a
    set of variables tracking the evolution of the flow:
 
-   *  current state of the algorithm, which can be Initial, Resuming,
-      Recovery, Cruising, Probing or Pushing.
+   *  current state of the algorithm, which can be Initial, Recovery,
+      Cruising, Probing or Pushing.
 
    *  running min RTT, an approximation of the min RTT for the flow,
 
@@ -326,14 +326,14 @@ Internet-Draft              C4 Specification               December 2026
 
    *  the nominal rate before the push, the evidence of "no growth" and
       the total amount of data pushed, used during the Pushing state
-      (see Section 4.7),
+      (see Section 4.6),
 
 
 
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 6]
+Huitema, et al.           Expires 21 June 2027                  [Page 6]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -364,16 +364,11 @@ Internet-Draft              C4 Specification               December 2026
    *  "startup": the initial state, during which the CWND is set to
       twice the "nominal_CWND".  The connection exits startup if the
       "nominal_cwnd" does not increase for 3 consecutive round trips.
-      When the connection exits startup, it enters "recovery".
-
-   *  "resuming": management of careful resume, during which the CWND
-      and pacing rate are derived from the seed values.  The state lasts
-      for 2 eras, giving enough time for the rate measurement to
-      stabilize.  The eras are expanded if the connection is app
-      limited, to avoid exiting too early.  After two eras, or at any
-      time if congestion is detected, the state transitions to recovery.
-      The growth of the rate then determines whether the next state is
-      "startup", "pushing" or "cruising".
+      When the connection exits startup, it enters "recovery".  When the
+      application remembers the CWND and RTT of a previous connection,
+      or after persistent congestion, the startup state begins with the
+      remembered "seed" values, implementing a variation of the "careful
+      resume" algorithm (see [RFC9959]).
 
    *  "recovery": the connection enters that state after "startup",
       "pushing", or a congestion detection in a "cruising" state.  It
@@ -386,17 +381,18 @@ Internet-Draft              C4 Specification               December 2026
    *  "cruising": the connection is sending using the "nominal_rate" and
       "nominal_max_rtt" value.  If congestion is detected, the
       connection exits cruising and enters "recovery" after lowering the
-
-
-
-Huitema, et al.           Expires 19 June 2027                  [Page 7]
-
-Internet-Draft              C4 Specification               December 2026
-
-
       value of "nominal_cwnd".  Otherwise, the connection will remain in
       "cruising" state until at least 4 RTT and the connection is not
       "app limited".  At that point, it enters "pushing".
+
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                  [Page 7]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    *  "probing": the connection is using a rate and CWND 6.25% larger
       than "nominal_rate" and "nominal_CWND", or 3.125% if CE marks were
@@ -445,7 +441,11 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                  [Page 8]
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                  [Page 8]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -458,16 +458,9 @@ Internet-Draft              C4 Specification               December 2026
                          v                        |
                     +----------+                  |
                     | Startup  |                  |
-                    +-|--|-----+                  |
-            +---------+  |                        |
-            |            |                        |
-            v            |                        |
-      +----------+       |                        |
-      | Resuming |       |                        |
-      +-----|----+       |                        |
-            +---------+  |                        |
-                      |  |                        |
-                      v  v                        |
+                    +----|-----+                  |
+                         |                        |
+                         v                        |
                     +------------+                |
      +--+---------->|  Recovery  |                |
      ^  ^           +----|---|---+                |
@@ -499,16 +492,19 @@ Internet-Draft              C4 Specification               December 2026
 
    *  pacing rate: set to the data rate of the outgoing interface,
 
-
-
-Huitema, et al.           Expires 19 June 2027                  [Page 9]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    *  congestion window: set to the equivalent of 10 packets,
 
    *  congestion quantum: set to zero.
+
+
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                  [Page 9]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    If the nominal rate or the nominal max RTT are both assessed, C4 sets
    pacing rate, and congestion window to values that depends on these
@@ -554,44 +550,44 @@ Internet-Draft              C4 Specification               December 2026
 
    pacing_rate = max (pacing_rate, 2*MTU/nominal_max_rtt)
 
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 10]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    The "margin" coefficient accounts for errors on the estimate of the
    nominal max rtt, which could cause C4 to be stuck operating at a too
    low data rate.  It is only applied outside of the initial phase.
 
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 10]
+
+Internet-Draft              C4 Specification               December 2026
+
+
    The coefficient alpha for the different states is:
 
-      +==========+===============+=================================+
-      | state    | alpha         | comments                        |
-      +==========+===============+=================================+
-      | Initial  | 2             | See Section 4.2 for the setting |
-      |          |               | of CWND, and Section 4.2.1 for  |
-      |          |               | the limit on the pacing rate    |
-      +----------+---------------+---------------------------------+
-      | Resuming | 1, then 5/4   | applied to the remembered       |
-      |          |               | values, see Section 4.3         |
-      +----------+---------------+---------------------------------+
-      | Recovery | 15/16, 7/8 or | (see Section 5.7)               |
-      |          | 3/4           |                                 |
-      +----------+---------------+---------------------------------+
-      | Cruising | 1             |                                 |
-      +----------+---------------+---------------------------------+
-      | Probing  | 33/32 or      | see Section 4.6 for rules on    |
-      |          | 17/16         | choosing 33/32 or 17/16         |
-      +----------+---------------+---------------------------------+
-      | Pushing  | 5/4, then     | see Section 4.7 for the         |
-      |          | between 17/16 | variations during the second    |
-      |          | and 5/4       | era                             |
-      +----------+---------------+---------------------------------+
+      +==========+===========+======================================+
+      | state    | alpha     | comments                             |
+      +==========+===========+======================================+
+      | Initial  | 2, or 5/4 | See Section 4.2 for the setting of   |
+      |          |           | CWND, Section 4.2.1 for the limit on |
+      |          |           | the pacing rate, and Section 4.2.4   |
+      |          |           | for the use of remembered values     |
+      +----------+-----------+--------------------------------------+
+      | Recovery | 15/16,    | (see Section 5.7)                    |
+      |          | 7/8 or    |                                      |
+      |          | 3/4       |                                      |
+      +----------+-----------+--------------------------------------+
+      | Cruising | 1         |                                      |
+      +----------+-----------+--------------------------------------+
+      | Probing  | 33/32 or  | see Section 4.5 for rules on         |
+      |          | 17/16     | choosing 33/32 or 17/16              |
+      +----------+-----------+--------------------------------------+
+      | Pushing  | 5/4, then | see Section 4.6 for the variations   |
+      |          | between   | during the second era                |
+      |          | 17/16 and |                                      |
+      |          | 5/4       |                                      |
+      +----------+-----------+--------------------------------------+
 
-                                 Table 1
+                                  Table 1
 
    Setting the pacing quantum is a tradeoff between two requirements.
    Using a large quantum enables applications to send large batches of
@@ -602,21 +598,6 @@ Internet-Draft              C4 Specification               December 2026
    worth of transmission, while capping it to 64KB.
 
    quantum = max ( min (pacing_rate*4_milliseconds, 64KB), 2*MTU)
-
-
-
-
-
-
-
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 11]
-
-Internet-Draft              C4 Specification               December 2026
-
 
 4.2.  Initial state
 
@@ -629,6 +610,14 @@ Internet-Draft              C4 Specification               December 2026
    the transport.  If no RTT has been measured yet, that will be the
    default initial RTT of the transport, for example 250 milliseconds.
    The nominal max RTT is then not changed before the end of the initial
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 11]
+
+Internet-Draft              C4 Specification               December 2026
+
+
    phase, even if the first RTT measurements are much lower.
 
    Starting with a large value is deliberate.  The nominal max RTT is
@@ -647,10 +636,10 @@ Internet-Draft              C4 Specification               December 2026
 
    C4 will also exit the Initial state and enter Recovery if the nominal
    rate does not increase for 3 consecutive eras, omitting the eras for
-   which the transmission was "application limited".  The increase is
-   evaluated by comparing the growth of the nominal rate during the era
-   to the growth allowed by the lowest value of initial_alpha during the
-   last RTT.
+   which the transmission was "application limited", or during which the
+   sender was blocked by flow control.  The increase is evaluated by
+   comparing the growth of the nominal rate during the era to the growth
+   allowed by the lowest value of initial_alpha during the last RTT.
 
    During the initial state, C4 maintains an "initial_cwnd" variable,
    which is initialized to the value of CWND at the beginning of the
@@ -665,15 +654,6 @@ Internet-Draft              C4 Specification               December 2026
    increment will get progressively slower, similar to the reduced
    increment of Hystart++ [RFC9406].
 
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 12]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    The CWND variable will be set to the maximum of the initial_cwnd and
    the product of the nominal rate times the nominal max RTT times
    alpha_current.
@@ -685,6 +665,14 @@ Internet-Draft              C4 Specification               December 2026
    initial state if the nominal_rate did not increase in the last 2
    eras.  For "ECN" signals, C4 also requires that the last RTT sample
    exceeds the delay threshold.
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 12]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    2- If the signal is due to "loss", C4 will only exit the initial
    state if more than 20 packets have been received.
@@ -723,13 +711,6 @@ Internet-Draft              C4 Specification               December 2026
    the ratio between the growth of the nominal rate during the last RTT
    and the growth allowed by the pacing rate in force one RTT ago.
 
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 13]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    C4 divides the Initial phase in "quarter-RTT intervals".  An interval
    ends when receiving the first acknowledgement more than one fourth of
    the smoothed RTT after its beginning.  At the end of each interval,
@@ -741,6 +722,13 @@ Internet-Draft              C4 Specification               December 2026
    state, see Section 4.2.3.
 
    After each acknowledgement, C4 updates initial_alpha:
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 13]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    if old_rate is not available:
        # less than 1 RTT since entering initial
@@ -778,17 +766,25 @@ Internet-Draft              C4 Specification               December 2026
    nominal rate, or showed that the number of bytes delivered since the
    acknowledged packet was sent was larger than the product of the
    nominal rate and the running min RTT.  That condition must be
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 14]
-
-Internet-Draft              C4 Specification               December 2026
-
-
    evaluated for each interval.  An evaluation per era would not be
    reliable for the intervals that end shortly after the beginning of an
    era.
+
+   An interval during which the sender was blocked by flow control,
+   i.e., could not send because the peer's limit on the amount of data
+   that can be sent on the connection or on a stream was reached, is
+   handled as an application limited interval.  The nominal rate still
+   grows during such intervals when it starts from a low value, and they
+   would otherwise be counted as "not application limited" although the
+   growth of the rate is limited by the peer, not by the path.
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 14]
+
+Internet-Draft              C4 Specification               December 2026
+
 
    C4 exits the Initial state and enters Recovery if:
 
@@ -822,7 +818,7 @@ Internet-Draft              C4 Specification               December 2026
    the pacing rate progressively:
 
    *  the history of nominal rates and coefficients is not cleared.  C4
-      keeps the values stored during the push (see Section 4.7), so the
+      keeps the values stored during the push (see Section 4.6), so the
       growth can be evaluated immediately,
 
    *  initial_alpha is set to 5/4,
@@ -834,15 +830,17 @@ Internet-Draft              C4 Specification               December 2026
       as specified in Section 4.2.1, C4 limits the growth component of
       initial_alpha to twice the value in force about one RTT ago:
 
+   initial_alpha = min(initial_alpha, 1 + 2*(old_alpha - 1))
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 15]
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 15]
 
 Internet-Draft              C4 Specification               December 2026
 
-
-   initial_alpha = min(initial_alpha, 1 + 2*(old_alpha - 1))
 
    If the nominal rate keeps growing as fast as allowed, the pacing rate
    increases from 125% to 150% of the nominal rate after one RTT, and to
@@ -852,56 +850,114 @@ Internet-Draft              C4 Specification               December 2026
    removed once initial_alpha reaches 2, the pacing rate could jump from
    9/8 to 2 times the nominal rate after a temporary slow down.
 
-4.3.  Resuming state
+4.2.4.  Entering the initial state with a seed
 
-   The resuming state is entered from the Initial state if the
-   application remembers the CWND and RTT of a previous connection
-   between the same endpoints.  C4 computes two "seed" values:
-   seed_cwnd, set to the remembered CWND, and seed_rate, set to the
-   quotient of seed_cwnd by the smoothed RTT.  The resuming state lasts
-   for 2 eras:
+   C4 enters the Initial state with "seed" values, implementing careful
+   resume [RFC9959], in two cases:
 
-   *  during the first era, the CWND and pacing rate are set to
-      seed_cwnd and seed_rate.  This era is extended if the connection
-      is "application limited", to avoid exiting too early.
+   *  when the application remembers the CWND and RTT of a previous
+      connection between the same endpoints: seed_cwnd is set to the
+      remembered CWND, and seed_rate to the quotient of seed_cwnd by the
+      smoothed RTT,
 
-   *  during the second era, the CWND and pacing rate are set to 5/4th
-      of these values, in order to find out whether more capacity is
-      available.
+   *  when the transport declares persistent congestion, see
+      Section 5.5.3.
 
-   After 2 eras, or if a congestion signal is received before that, C4
-   enters recovery.  The packets sent during the second era are
-   acknowledged during that recovery.  When it completes, C4 compares
-   the nominal rate to seed_rate:
+   In both cases, C4 then reduces seed_rate and seed_cwnd to 80% of
+   these values, so that pushing 5/4 above the seed sends at the
+   remembered rate.
 
-   *  if the nominal rate is larger than 19/16th of seed_rate, the seed
-      was much too low.  C4 re-enters the Initial state.
+   The seed is not a rate measurement.  It may be out of date, or it may
+   have been obtained on a different path.  C4 does not use it to update
+   the nominal rate.  Instead, the seed sets the pacing rate and CWND
+   until it is verified, as follows:
 
-   *  else, if the nominal rate is at least 17/16th of seed_rate, the
-      seed was a bit too low.  C4 enters the Pushing state.
+   *  initial_alpha is set to 5/4, and stays at 5/4 until the seed is
+      verified.  The progressive increase of initial_alpha specified in
+      Section 4.2.3 only applies after that, while the rules for CE
+      marks apply at once,
 
-   *  else, C4 enters the Cruising state.
+   *  the history of rates used to evaluate growth (see Section 4.2.1)
+      is filled with the larger of the nominal rate and seed_rate, and
+      the history of coefficients with 5/4, so that the growth is
+      measured against the seed,
 
-   If recovery was entered because of a congestion signal, the seed was
-   probably too high.  The packets sent at the seed rate were not all
-   acknowledged when the signal was received, and the nominal rate
-   underestimates the capacity of the path.  The acknowledgements
-   received during recovery measure the rate of the bottleneck.  They
-   are used to update the nominal rate, although a congestion was
-   signalled.
+   *  the nominal max RTT is set to the smoothed RTT if the seed was
+      remembered by the application, or to the larger of its current
+      value and the smoothed RTT after persistent congestion.  The
+      remembered seed is only used after the first RTT measurement
+      confirms that the path RTT is close to the remembered RTT.  At
+      that point, the nominal max RTT is still the default initial RTT
+      of the transport, which would inflate the CWND if the path RTT is
+      shorter,
 
 
 
-
-Huitema, et al.           Expires 19 June 2027                 [Page 16]
+Huitema, et al.           Expires 21 June 2027                 [Page 16]
 
 Internet-Draft              C4 Specification               December 2026
 
 
-4.4.  Recovery state
+   *  initial_cwnd is set to seed_cwnd,
 
-   The recovery state is entered from the Initial, Resuming, Probing or
-   Pushing state, or from the Cruising state in case of congestion.  The
+   *  until the seed is verified, the pacing rate and CWND are computed
+      as specified in Section 4.1, using the larger of the nominal rate
+      and seed_rate instead of the nominal rate:
+
+   base_rate = max(nominal_rate, seed_rate)
+   pacing_rate = initial_alpha * base_rate
+   cwnd = max(initial_cwnd, initial_alpha * base_rate * nominal_max_rtt)
+
+   The seed is verified when a rate measurement is at least equal to
+   seed_rate.  C4 then uses the nominal rate as in any other Initial
+   state.
+
+   A loss rate above the threshold received before the seed is verified
+   indicates that the seed was too high.  So do delay signals received
+   before the seed is verified, once more than one era passed without
+   growth.  A single delay sample is not sufficient, because it may only
+   reflect the queue created by sending a pacing quantum (see
+   Section 4.1): on short paths, a quantum of 4 milliseconds exceeds the
+   delay threshold.  C4 then drops the seed:
+
+   *  if the nominal rate was measured, C4 exits the Initial state and
+      enters Recovery, without reducing the nominal rate.  The packets
+      sent at the seed rate were not all acknowledged when the signal
+      was received, and the nominal rate may underestimate the capacity
+      of the path.  The acknowledgements received during that recovery
+      measure the rate of the bottleneck, and they update the nominal
+      rate without the cap specified in Section 3.1.
+
+   *  if no rate was measured yet, C4 restarts the Initial state without
+      seed, with a CWND set to the equivalent of 10 packets.
+
+   An application limited sender may never send at the seed rate, and
+   could not verify the seed.  In the Initial state entered with a seed,
+   the eras without growth are thus counted even if the transmission was
+   application limited, unless the sender was blocked by flow control.
+   The Initial state ends after 3 such eras, and C4 then uses the
+   measured nominal rate.
+
+   When exiting the Initial state entered with a seed, C4 does not
+   compute the nominal max RTT from initial_cwnd as specified in
+   Section 4.2, because the CWND was derived from the seed, not from the
+   growth of the window.
+
+
+
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 17]
+
+Internet-Draft              C4 Specification               December 2026
+
+
+4.3.  Recovery state
+
+   The recovery state is entered from the Initial, Probing or Pushing
+   state, or from the Cruising state in case of congestion.  The
    coefficient alpha_current is set to 15/16.  Because the multiplier is
    lower than 1, the new value of CWND may well be lower than the
    current number of bytes in transit.  C4 will wait until
@@ -942,26 +998,26 @@ Internet-Draft              C4 Specification               December 2026
    when entering recovery or during recovery, the queue at the
    bottleneck is full, even if the rate grew.  C4 then does not push
    again: it resets the probe level to its default value and enters
-   Cruising (see Section 4.5).
-
-   The transitions after a recovery that follows the Resuming state are
-   specified in Section 4.3.
+   Cruising (see Section 4.4).
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 17]
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 18]
 
 Internet-Draft              C4 Specification               December 2026
 
 
    C4 re-enters "Initial" at the end of the recovery period if high
-   jitter requires restarting the Initial phase (see Section 4.4.1).
+   jitter requires restarting the Initial phase (see Section 4.3.1).
    Otherwise, C4 enters cruising.
 
    Receiving of a congestion signal during the Initial phase does not
    cause a change in the nominal_rate or nominal_max_RTT.
 
-4.4.1.  Restarting Initial if High Jitter
+4.3.1.  Restarting Initial if High Jitter
 
    The "nominal max RTT" is not updated during the Initial phase,
    because excessive queues can happen, and incorporating these queues
@@ -979,7 +1035,7 @@ Internet-Draft              C4 Specification               December 2026
    only happen if at least 1 second has elapsed since the end of the
    recovery phase that followed the previous initial phase.
 
-4.5.  Cruising state
+4.4.  Cruising state
 
    The Cruising state is entered from the Recovery state.  The
    coefficient alpha_current is set to 1.
@@ -990,7 +1046,7 @@ Internet-Draft              C4 Specification               December 2026
    congestion signal is received before transition to Probing.  Delay
    signals are ignored in that state, see Section 5.2.
 
-4.6.  Probing state
+4.5.  Probing state
 
    The probing state is entered from the Cruising state.
 
@@ -1005,15 +1061,15 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 18]
+Huitema, et al.           Expires 21 June 2027                 [Page 19]
 
 Internet-Draft              C4 Specification               December 2026
 
 
-4.7.  Pushing state
+4.6.  Pushing state
 
    The pushing state is entered from the Recovery state if a previous
-   probing or pushing was successful, as stated in Section 4.4.
+   probing or pushing was successful, as stated in Section 4.3.
 
    The coefficient alpha_current is set to 5/4, and C4 remembers the
    current value of the nominal rate as rate_before_push.
@@ -1061,7 +1117,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 19]
+Huitema, et al.           Expires 21 June 2027                 [Page 20]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1117,7 +1173,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 20]
+Huitema, et al.           Expires 21 June 2027                 [Page 21]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1173,17 +1229,17 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 21]
+Huitema, et al.           Expires 21 June 2027                 [Page 22]
 
 Internet-Draft              C4 Specification               December 2026
 
 
    Delay signals are only considered for packets sent faster than the
-   nominal rate, in the Probing, Pushing and Resuming states, as well as
-   Initial under the conditions specified in Section 4.2.  Such packets
-   may be acknowledged during the following Recovery: their excess delay
-   is then handled as a congestion event received during Recovery (see
-   Section 4.4).
+   nominal rate, in the Probing and Pushing states, as well as Initial
+   under the conditions specified in Section 4.2 and Section 4.2.4.
+   Such packets may be acknowledged during the following Recovery: their
+   excess delay is then handled as a congestion event received during
+   Recovery (see Section 4.3).
 
    Delay signals are ignored for packets sent in the Cruising or
    Recovery states, i.e., when C4 was sending at or below the nominal
@@ -1229,7 +1285,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 22]
+Huitema, et al.           Expires 21 June 2027                 [Page 23]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1262,13 +1318,12 @@ Internet-Draft              C4 Specification               December 2026
    On congestion signal, if C4 was not in recovery state, it will enter
    recovery.
 
-   As stated in Section 4.2 and Section 4.7, detecting a congestion in
+   As stated in Section 4.2 and Section 4.6, detecting a congestion in
    the Initial, Probing or Pushing state does not cause a change in the
    nominal_rate or nominal_max_RTT, because the pacing rate in these
-   states is larger than the nominal_rate.  The same is true during the
-   second era of the Resuming state.  Rate reduction only happens if
-   recovery was entered from the Cruising state, or during the first era
-   of the Resuming state.
+   states is larger than the nominal_rate, including when the Initial
+   state was entered with a seed (see Section 4.2.4).  Rate reduction
+   only happens if recovery was entered from the Cruising state.
 
 5.5.1.  Rate Reduction on Congestion
 
@@ -1285,7 +1340,8 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 23]
+
+Huitema, et al.           Expires 21 June 2027                 [Page 24]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1341,7 +1397,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 24]
+Huitema, et al.           Expires 21 June 2027                 [Page 25]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1356,8 +1412,8 @@ Internet-Draft              C4 Specification               December 2026
    queues created by C4.
 
    If the nominal rate is known, C4 clears the backlog, the loss window
-   and the ECN state, and enters the Resuming state (see Section 4.3)
-   with the seed values:
+   and the ECN state, and enters the Initial state with the seed values
+   (see Section 4.2.4):
 
    seed_rate = nominal_rate
    seed_cwnd = nominal_rate * nominal_max_rtt
@@ -1397,7 +1453,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 25]
+Huitema, et al.           Expires 21 June 2027                 [Page 26]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1416,7 +1472,7 @@ Internet-Draft              C4 Specification               December 2026
    Section 4.2.1), capped to 1 (100%).  If C4 enters Recovery after the
    Pushing phase without a congestion signal, the backlog fraction is
    incremented by the part of the push that was not delivered, see
-   Section 4.7.  The "draining needed" flag is set if the RTT is
+   Section 4.6.  The "draining needed" flag is set if the RTT is
    reduced.
 
    Upon entering the recovery phase, the coefficient "alpha" is set to:
@@ -1453,7 +1509,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 26]
+Huitema, et al.           Expires 21 June 2027                 [Page 27]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1509,7 +1565,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 27]
+Huitema, et al.           Expires 21 June 2027                 [Page 28]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft              C4 Specification               December 2026
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 28]
+Huitema, et al.           Expires 21 June 2027                 [Page 29]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1621,7 +1677,7 @@ Changes since draft-huitema-ccwg-c4-spec-05
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 29]
+Huitema, et al.           Expires 21 June 2027                 [Page 30]
 
 Internet-Draft              C4 Specification               December 2026
 
@@ -1633,13 +1689,13 @@ Internet-Draft              C4 Specification               December 2026
    *  push for two eras, evaluate the growth four times per RTT during
       the second era, slow down or stop pushing if the rate does not
       grow, and set the backlog after the push to an estimate of the
-      data pushed but not delivered, see Section 4.7
+      data pushed but not delivered, see Section 4.6
 
    *  after a successful push, enter the Initial state and increase the
       pacing rate progressively, see Section 4.2.3
 
    *  specify that C4 can push again after the recovery that follows a
-      push, as already done in the implementation, see Section 4.4
+      push, as already done in the implementation, see Section 4.3
 
    *  use fixed thresholds for delay (1/16th of nominal max RTT) and
       loss (2%)
@@ -1654,7 +1710,7 @@ Internet-Draft              C4 Specification               December 2026
       ignoring them, see Section 3.1
 
    *  do not push again after a Recovery in which CE marks were
-      received, see Section 4.4
+      received, see Section 4.3
 
    *  compute the loss rate over two eras instead of averaging it for
       each packet
@@ -1668,19 +1724,33 @@ Internet-Draft              C4 Specification               December 2026
    *  exit an Initial state entered after a push on CE marks, as on
       losses, see Section 4.2
 
-   *  during the second era of the Resuming state, send at 5/4th of the
-      remembered rate, and use the growth of the rate to select the next
-      state, see Section 4.3
-
-   *  enter the Resuming state if the transport declares persistent
-      congestion
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 30]
+
+
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 31]
 
 Internet-Draft              C4 Specification               December 2026
 
+
+   *  replace the Resuming state by an Initial state entered with 80% of
+      the remembered values, pushing 5/4th above that seed and measuring
+      the growth against it.  The seed sets the pacing rate and CWND
+      until a rate measurement verifies it, but does not update the
+      nominal rate.  Until then, the pacing coefficient stays at 5/4,
+      and delay signals only drop the seed after eras without growth.
+      Application limited senders exit that state, see Section 4.2.4
+
+   *  enter the Initial state with a seed if the transport declares
+      persistent congestion
+
+   *  do not count as "no growth" the eras and intervals during which
+      the sender was blocked by flow control, see Section 4.2.1
 
    *  set a floor of 2 packets per RTT for the pacing rate
 
@@ -1716,6 +1786,14 @@ Changes since draft-huitema-ccwg-c4-spec-02
    rate measurements stop growing.  This replaces the use of "probe
    level" introduced in draft-02.
 
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 32]
+
+Internet-Draft              C4 Specification               December 2026
+
+
    Added a faster "reaction to persistent congestion".
 
 Changes since draft-huitema-ccwg-c4-spec-01
@@ -1729,22 +1807,13 @@ Changes since draft-huitema-ccwg-c4-spec-01
 
    Added implementation considerations.
 
-
-
-
-
-Huitema, et al.           Expires 19 June 2027                 [Page 31]
-
-Internet-Draft              C4 Specification               December 2026
-
-
 Changes since draft-huitema-ccwg-c4-spec-00
 
    Rewrote the description of the Initial state in Section 4.2 to remove
    dependency on nominal max RTT.
 
    Added the specification of reaction to ECN in Section 5.4 and in
-   Section 5.5.1.  Update section Section 4.7 to modulate pushing rate
+   Section 5.5.1.  Update section Section 4.6 to modulate pushing rate
    based on observed rate of ECN/CE marks.
 
    Added the RTT margin consideration in Section 4.1, and changed the
@@ -1773,6 +1842,14 @@ Authors' Addresses
 
    Cullen Jennings
    Cisco
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 33]
+
+Internet-Draft              C4 Specification               December 2026
+
+
    Email: fluffy@iii.ca
 
 
@@ -1789,4 +1866,39 @@ Authors' Addresses
 
 
 
-Huitema, et al.           Expires 19 June 2027                 [Page 32]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Huitema, et al.           Expires 21 June 2027                 [Page 34]

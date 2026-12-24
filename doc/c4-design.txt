@@ -5,9 +5,9 @@
 Network Working Group                                         C. Huitema
 Internet-Draft                                      Private Octopus Inc.
 Intended status: Informational                             S. Nandakumar
-Expires: 21 June 2027                                        C. Jennings
+Expires: 26 June 2027                                        C. Jennings
                                                                    Cisco
-                                                        18 December 2026
+                                                        23 December 2026
 
 
            Design of Christian's Congestion Control Code (C4)
@@ -43,7 +43,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 21 June 2027.
+   This Internet-Draft will expire on 26 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 1]
+Huitema, et al.           Expires 26 June 2027                  [Page 1]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 2]
+Huitema, et al.           Expires 26 June 2027                  [Page 2]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -132,12 +132,16 @@ Internet-Draft                  C4 Design                  December 2026
        10.7.1.  Seeded Initial instead of Resuming . . . . . . . . .  48
        10.7.2.  Flow control at the start of the connection  . . . .  49
        10.7.3.  Results  . . . . . . . . . . . . . . . . . . . . . .  49
-   11. State Machine . . . . . . . . . . . . . . . . . . . . . . . .  50
-   12. Security Considerations . . . . . . . . . . . . . . . . . . .  52
-   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  52
-   14. Informative References  . . . . . . . . . . . . . . . . . . .  52
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  54
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  54
+     10.8.  Capacity drops without losses  . . . . . . . . . . . . .  50
+       10.8.1.  Combining delays and rates . . . . . . . . . . . . .  50
+       10.8.2.  Slower or longer?  . . . . . . . . . . . . . . . . .  51
+       10.8.3.  Results  . . . . . . . . . . . . . . . . . . . . . .  51
+   11. State Machine . . . . . . . . . . . . . . . . . . . . . . . .  52
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .  54
+   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  54
+   14. Informative References  . . . . . . . . . . . . . . . . . . .  54
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  56
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  56
 
 1.  Introduction
 
@@ -156,19 +160,22 @@ Internet-Draft                  C4 Design                  December 2026
 
    *  React quickly to changing network conditions (see Section 5).
 
+
+
+
+
+
+Huitema, et al.           Expires 26 June 2027                  [Page 3]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    The design of C4 is inspired by our experience using different
    congestion control algorithms for QUIC, notably Cubic [RFC9438],
    Hystart [HyStart], and BBR [I-D.ietf-ccwg-bbr], as well as the study
    of delay-oriented algorithms such as TCP Vegas [TCP-Vegas] and LEDBAT
    [RFC6817].  In addition, we wanted to keep the algorithm simple and
    easy to implement.
-
-
-
-Huitema, et al.           Expires 21 June 2027                  [Page 3]
-
-Internet-Draft                  C4 Design                  December 2026
-
 
    C4 assumes that the transport stack is capable of signaling to the
    congestion algorithms events such as acknowledgements, RTT
@@ -211,20 +218,18 @@ Internet-Draft                  C4 Design                  December 2026
    increases in much the same way as congestion control algorithms like
    TCP Vegas or LEDBAT:
 
+
+
+
+Huitema, et al.           Expires 26 June 2027                  [Page 4]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
    *  monitor the current RTT and the min RTT
 
    *  if the current RTT sample exceed the min RTT by more than a preset
       margin, treat that as a congestion signal.
-
-
-
-
-
-
-Huitema, et al.           Expires 21 June 2027                  [Page 4]
-
-Internet-Draft                  C4 Design                  December 2026
-
 
    The "preset margin" is set by default to 10 ms in TCP Vegas and
    LEDBAT.  That was adequate when these algorithms were designed, but
@@ -272,12 +277,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-
-
-
-
-
-Huitema, et al.           Expires 21 June 2027                  [Page 5]
+Huitema, et al.           Expires 26 June 2027                  [Page 5]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 6]
+Huitema, et al.           Expires 26 June 2027                  [Page 6]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 7]
+Huitema, et al.           Expires 26 June 2027                  [Page 7]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 8]
+Huitema, et al.           Expires 26 June 2027                  [Page 8]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -501,7 +501,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                  [Page 9]
+Huitema, et al.           Expires 26 June 2027                  [Page 9]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 10]
+Huitema, et al.           Expires 26 June 2027                 [Page 10]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 11]
+Huitema, et al.           Expires 26 June 2027                 [Page 11]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 12]
+Huitema, et al.           Expires 26 June 2027                 [Page 12]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 13]
+Huitema, et al.           Expires 26 June 2027                 [Page 13]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 14]
+Huitema, et al.           Expires 26 June 2027                 [Page 14]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 15]
+Huitema, et al.           Expires 26 June 2027                 [Page 15]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 16]
+Huitema, et al.           Expires 26 June 2027                 [Page 16]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 17]
+Huitema, et al.           Expires 26 June 2027                 [Page 17]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 18]
+Huitema, et al.           Expires 26 June 2027                 [Page 18]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 19]
+Huitema, et al.           Expires 26 June 2027                 [Page 19]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 20]
+Huitema, et al.           Expires 26 June 2027                 [Page 20]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 21]
+Huitema, et al.           Expires 26 June 2027                 [Page 21]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 22]
+Huitema, et al.           Expires 26 June 2027                 [Page 22]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 23]
+Huitema, et al.           Expires 26 June 2027                 [Page 23]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 24]
+Huitema, et al.           Expires 26 June 2027                 [Page 24]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 25]
+Huitema, et al.           Expires 26 June 2027                 [Page 25]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1453,7 +1453,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 26]
+Huitema, et al.           Expires 26 June 2027                 [Page 26]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1482,7 +1482,8 @@ Internet-Draft                  C4 Design                  December 2026
    hopefull reflects the new path bandwidth.
 
    This change resulted in a significant improvement in the performance
-   measured in simulations of path bandwidth reductions.
+   measured in simulations of path bandwidth reductions.  It does not
+   help if the drop does not cause losses or CE marks, see Section 10.8.
 
 9.2.  Two steps cascade or continuous push
 
@@ -1508,8 +1509,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-
-Huitema, et al.           Expires 21 June 2027                 [Page 27]
+Huitema, et al.           Expires 26 June 2027                 [Page 27]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1565,7 +1565,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 28]
+Huitema, et al.           Expires 26 June 2027                 [Page 28]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1621,7 +1621,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 29]
+Huitema, et al.           Expires 26 June 2027                 [Page 29]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1677,7 +1677,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 30]
+Huitema, et al.           Expires 26 June 2027                 [Page 30]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1733,7 +1733,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 31]
+Huitema, et al.           Expires 26 June 2027                 [Page 31]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1789,7 +1789,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 32]
+Huitema, et al.           Expires 26 June 2027                 [Page 32]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1845,7 +1845,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 33]
+Huitema, et al.           Expires 26 June 2027                 [Page 33]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1901,7 +1901,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 34]
+Huitema, et al.           Expires 26 June 2027                 [Page 34]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 35]
+Huitema, et al.           Expires 26 June 2027                 [Page 35]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2013,7 +2013,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 36]
+Huitema, et al.           Expires 26 June 2027                 [Page 36]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2069,7 +2069,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 37]
+Huitema, et al.           Expires 26 June 2027                 [Page 37]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 38]
+Huitema, et al.           Expires 26 June 2027                 [Page 38]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2181,7 +2181,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 39]
+Huitema, et al.           Expires 26 June 2027                 [Page 39]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2237,7 +2237,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 40]
+Huitema, et al.           Expires 26 June 2027                 [Page 40]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2293,7 +2293,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 41]
+Huitema, et al.           Expires 26 June 2027                 [Page 41]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2349,7 +2349,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 42]
+Huitema, et al.           Expires 26 June 2027                 [Page 42]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2405,7 +2405,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 43]
+Huitema, et al.           Expires 26 June 2027                 [Page 43]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2461,7 +2461,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 44]
+Huitema, et al.           Expires 26 June 2027                 [Page 44]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2517,7 +2517,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 45]
+Huitema, et al.           Expires 26 June 2027                 [Page 45]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2573,7 +2573,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 46]
+Huitema, et al.           Expires 26 June 2027                 [Page 46]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2629,7 +2629,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 47]
+Huitema, et al.           Expires 26 June 2027                 [Page 47]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2685,7 +2685,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 48]
+Huitema, et al.           Expires 26 June 2027                 [Page 48]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2741,7 +2741,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 49]
+Huitema, et al.           Expires 26 June 2027                 [Page 49]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2757,6 +2757,122 @@ Internet-Draft                  C4 Design                  December 2026
    limited senders should pace at a higher rate is a more general
    question, which we will study separately.
 
+10.8.  Capacity drops without losses
+
+   We simulated a video call over a 10 Mbps path with a 20 ms RTT and a
+   very large bottleneck buffer, in which the capacity suddenly drops to
+   1 Mbps.  C4 did not notice.  The large buffer does not drop packets
+   and does not set CE marks.  The delays increase, but C4 ignores
+   delays when it is not probing, because on Wi-Fi networks they are
+   most often caused by jitter.  The nominal rate remained at 9.9 Mbps
+   while the measured rate was 0.99 Mbps.
+
+   The queue also caused the runaway of the max RTT described in
+   Section 3.2.1.  The nominal max RTT followed the queue, from 24 ms to
+   1.7 seconds, and CWND grew from 37 KB to 2.1 MB.  The average latency
+   of the audio and low definition video reached 2 seconds, even though
+   these streams only need 0.6 Mbps and have a higher priority than the
+   high definition video.  Priorities have no effect on packets already
+   waiting in the network.
+
+10.8.1.  Combining delays and rates
+
+   A high delay may be jitter, and a low rate may just show that the
+   application has little to send.  We only conclude that the capacity
+   dropped if both happen at the same time, if the network and not the
+   application is limiting the transmission, and if that lasts for a
+   full nominal max RTT without any exception.  C4 then sets the nominal
+   rate to the measured rate, and enters Recovery to drain the queue.
+   The details are in the C4 specification.
+
+   The results do not depend much on the constants.  Requiring that the
+   rate falls below 1/3 instead of 1/2 of the nominal rate, or waiting
+   for 1.5 or 2 max RTTs instead of 1, gave similar results.
+
+   Two details turned out to matter:
+
+
+
+
+
+
+
+Huitema, et al.           Expires 26 June 2027                 [Page 50]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   *  Our first version set the nominal rate to the highest rate
+      measured during the test, which seemed safer.  But the oldest
+      measurements may include data delivered before the drop.  The
+      nominal rate could then remain too high after the reaction.
+
+   *  After the reaction, the max RTT is still high compared to the min
+      RTT, because of the queue.  C4 interpreted that as high jitter,
+      and entered the Initial state again, adding to the queue.  We now
+      prevent that until the nominal rate grows.
+
+   These problems only appeared for some values of the time at which the
+   drop happens.  The simulations must be repeated with many different
+   drop times to be meaningful.
+
+10.8.2.  Slower or longer?
+
+   A routing event may also make the path longer without changing its
+   capacity.  The first signs are the same, and reducing the rate is
+   then a mistake.  C4 cannot tell the difference immediately, but it
+   can once the queue is drained: if the RTT is still high, it was not
+   caused by the queue.  C4 then restores the previous nominal rate and
+   adopts the new RTT.  Checking the RTT earlier does not work, because
+   at low data rates the queue takes a long time to drain.
+
+10.8.3.  Results
+
+   The following table shows the average latency of the audio and low
+   definition video when the capacity drops from 10 Mbps for 20 seconds,
+   as the median and the worst of 40 different drop times:
+
+      +=========================+==================+===============+
+      | Capacity after the drop | without the test | with the test |
+      +=========================+==================+===============+
+      | 5 Mbps                  |       31 / 31 ms |    27 / 28 ms |
+      +-------------------------+------------------+---------------+
+      | 2.5 Mbps                |     839 / 907 ms |    34 / 46 ms |
+      +-------------------------+------------------+---------------+
+      | 1 Mbps                  |   1924 / 2040 ms |   78 / 156 ms |
+      +-------------------------+------------------+---------------+
+      | 1 Mbps, 100 ms buffer   |     112 / 246 ms |    59 / 88 ms |
+      +-------------------------+------------------+---------------+
+      | 0.5 Mbps                |   4070 / 4450 ms |  648 / 915 ms |
+      +-------------------------+------------------+---------------+
+
+                                 Table 16
+
+   At 0.5 Mbps, the capacity is lower than the rate of the audio and low
+   definition video.
+
+
+
+Huitema, et al.           Expires 26 June 2027                 [Page 51]
+
+Internet-Draft                  C4 Design                  December 2026
+
+
+   The test has a cost in other scenarios:
+
+   *  When the RTT suddenly increases from 20 to 400 ms, the maximum
+      latency during the change is 1098 ms instead of 431 ms, and bulk
+      transfers take 2% longer.  The cost is small for an increase from
+      20 to 100 ms.
+
+   *  On links with very high jitter, a single connection may lose up to
+      2% of the link capacity.  The loss is at most 0.4% if two
+      connections share the link.
+
+   *  In the test "repro_c4_media_wf", media over bad Wi-Fi, the average
+      latency increases from 113 to 124 ms, and the maximum latency from
+      713 to 922 ms.
+
 11.  State Machine
 
    The state machine for C4 has the following states:
@@ -2770,12 +2886,12 @@ Internet-Draft                  C4 Design                  December 2026
       remembered "seed" values, see Section 10.7.
 
    *  "recovery": the connection enters that state after "startup",
-      "pushing", or a congestion detection in a "cruising" state.  It
-      remains in that state for at least one roundtrip, until the first
-      packet sent in "recovery" is acknowledged.  Once that happens, the
-      connection goes back to "startup" if the last 3 pushing attemps
-      have resulted in increases of "nominal rate", or enters "cruising"
-      otherwise.
+      "pushing", a congestion detection in a "cruising" state, or a
+      sudden drop of the path capacity.  It remains in that state for at
+      least one roundtrip, until the first packet sent in "recovery" is
+      acknowledged.  Once that happens, the connection goes back to
+      "startup" if the last 3 pushing attemps have resulted in increases
+      of "nominal rate", or enters "cruising" otherwise.
 
    *  "cruising": the connection is sending using the "nominal_rate" and
       "nominal_max_rtt" value.  If congestion is detected, the
@@ -2793,11 +2909,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-
-
-
-
-Huitema, et al.           Expires 21 June 2027                 [Page 50]
+Huitema, et al.           Expires 26 June 2027                 [Page 52]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2853,7 +2965,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 51]
+Huitema, et al.           Expires 26 June 2027                 [Page 53]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2909,7 +3021,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 52]
+Huitema, et al.           Expires 26 June 2027                 [Page 54]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -2965,7 +3077,7 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 53]
+Huitema, et al.           Expires 26 June 2027                 [Page 55]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -3021,7 +3133,7 @@ Authors' Addresses
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 54]
+Huitema, et al.           Expires 26 June 2027                 [Page 56]
 
 Internet-Draft                  C4 Design                  December 2026
 
@@ -3077,4 +3189,4 @@ Internet-Draft                  C4 Design                  December 2026
 
 
 
-Huitema, et al.           Expires 21 June 2027                 [Page 55]
+Huitema, et al.           Expires 26 June 2027                 [Page 57]

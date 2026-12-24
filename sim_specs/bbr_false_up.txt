@@ -1,8 +1,9 @@
 main_cc_algo: bbr
+main_cc_options: X
 main_start_time: 0
 main_scenario_text: =b1:*1:397:20000000;
 nb_connections: 1
-main_target_time: 9000000
+main_target_time: 9500000
 data_rate_in_gbps: 0.02
 latency: 40000
 queue_delay_max: 80000

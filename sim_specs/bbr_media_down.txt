@@ -1,0 +1,16 @@
+main_cc_algo: bbr
+main_cc_options: X
+main_start_time: 0
+main_scenario_text: =a1:d50:p2:S:n500:32;=vmid:s30:p4:S:n300:2048:G100:I32768;=vhigh:s60:p6:S:n600:6144:G100:I65536;
+nb_connections: 1
+main_target_time: 26000000
+data_rate_in_gbps: 0.01
+latency: 10000
+icid: ed1abbd1
+qlog_dir: cclog
+qperf_log: bbr_media_down_qperflog.csv
+media_stats_start: 200000
+media_latency_average: 350000
+media_latency_max: 800000
+media_excluded: vhigh
+link_scenario: 4000000:U0.01:D0.01:L10000;20000000:U0.001:D0.001:L10000;600000000:U0.01:D0.01:L10000

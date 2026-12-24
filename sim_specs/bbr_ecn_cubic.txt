@@ -1,4 +1,5 @@
 main_cc_algo: bbr
+main_cc_options: X
 main_start_time: 0
 main_scenario_text: =b1:*1:397:10000000;
 nb_connections: 2

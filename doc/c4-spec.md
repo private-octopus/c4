@@ -145,9 +145,10 @@ if rate_estimate > nominal_rate:
     nominal_rate = rate_estimate
 ~~~
 
-The data rate measurements can only cause increases in
+Taken alone, the data rate measurements can only cause increases in
 the nominal rate. The nominal rate is reduced following
-congestion events, as specified in {{congestion-response}}.
+congestion events, as specified in {{congestion-response}}, or
+after a sudden drop of the path capacity, as specified in {{capacity-drop}}.
 
 The "congested" condition is defined as being in the
 recovery state and having either entered that state due
@@ -229,6 +230,11 @@ events will be remembered for several of the
 cruising-pushing-recovery cycles, which is enough time for the
 next jitter event to happen, at least on Wi-Fi networks.
 
+The nominal max RTT is not updated while C4 suspects a drop of the path
+capacity, and the RTT of the packets sent before the reaction to such a drop is
+ignored, because these samples measure the queue caused by the
+drop, see {{capacity-drop}}.
+
 ## Global variables {#global-variables}
 
 In addition to the nominal rate and nominal MAX RTT,
@@ -245,7 +251,9 @@ C4 maintains a set of variables tracking the evolution of the flow:
   pushed, used during the Pushing state (see {{c4-pushing}}),
 - the number of successive congestion events and the recent maximum rate,
   used to detect and manage persistent congestion (see {{persistent-congestion}}),
-- the estimate of the backlog, as a fraction between 0 and 1 (see {{draining}}).
+- the estimate of the backlog, as a fraction between 0 and 1 (see {{draining}}),
+- the start time of the current signs of a capacity drop, and the nominal rate
+  before the last reaction to such a drop (see {{capacity-drop}}).
 
 
 ## Per era variables {#era-variables}
@@ -277,8 +285,8 @@ The state machine for C4 has the following states:
   begins with the remembered "seed" values, implementing
   a variation of the "careful resume" algorithm (see {{RFC9959}}).
 * "recovery": the connection enters that state after
-  "startup", "pushing", or a congestion detection in
-  a "cruising" state. It remains in that state for
+  "startup", "pushing", a congestion detection in
+  a "cruising" state, or a sudden drop of the path capacity. It remains in that state for
   at least one roundtrip, until the first packet sent
   in "recovery" is acknowledged. Once that happens,
   the connection enters "pushing" if the previous probe or push resulted
@@ -719,7 +727,8 @@ not from the growth of the window.
 ## Recovery state {#c4-recovery}
 
 The recovery state is entered from the Initial, Probing or Pushing state,
-or from the Cruising state in case of congestion. 
+or from the Cruising state in case of congestion or after a sudden drop of the path capacity
+(see {{capacity-drop}}).
 The coefficient `alpha_current` is set to 15/16. Because the multiplier
 is lower than 1, the new value of CWND may well be lower
 than the current number of bytes in transit. C4 will wait
@@ -785,7 +794,9 @@ running_min_rtt < nominal_max_rtt*2/5
 To avoid spurious r-entry, 
 this re-entry of the initial phase should only happen if
 at least 1 second has elapsed since the end of the recovery phase
-that followed the previous initial phase.
+that followed the previous initial phase. It should also not happen after a
+reaction to a drop of the path capacity, until the nominal rate grows again,
+because the high RTT is then caused by the queue, not by jitter, see {{capacity-drop}}.
 
 ## Cruising state {#c4-cruising}
 
@@ -797,7 +808,8 @@ after 2 eras.
 
 C4 will transition to Recovery before that if
 a loss or ECN congestion signal is received before transition to Probing.
-Delay signals are ignored in that state, see {{delay-signal}}.
+Delay signals are ignored in that state, see {{delay-signal}},
+unless they are combined with low rate measurements, see {{capacity-drop}}.
 
 ## Probing state {#c4-probing}
 
@@ -1115,6 +1127,86 @@ seed_cwnd = nominal_rate * nominal_max_rtt
 If persistent congestion is declared during the Initial state, the nominal max RTT is first set to
 the smoothed RTT, because its initial value may be much larger than the actual RTT.
 
+## Reacting to sudden capacity drops {#capacity-drop}
+
+If the capacity of the path drops suddenly and the bottleneck has a large buffer, there may
+be no packet loss and no CE mark. C4 would only see larger RTTs, which are
+ignored in the Cruising state, and lower rate measurements,
+which do not reduce the nominal rate. C4 detects these drops by looking
+at the RTT and at the measured rate together.
+
+### Detection
+
+An acknowledgement is a sign of a capacity drop if all these conditions are true:
+
+~~~
+rtt_sample > nominal_max_rtt + delay_threshold
+rate_estimate < nominal_rate/2
+send_delay < rtt_sample*4/5 or bytes_in_transit + 2*MTU >= cwnd
+~~~
+
+In which `rate_estimate` and `send_delay` are specified in {{nominal-rate}}. The last condition verifies that
+the low rate is caused by the network. An application limited
+sender also gets low rate measurements, but its packets are acknowledged as fast as they are
+sent. The acknowledgements of packets sent before the last
+reaction to a capacity drop are never signs of a new drop.
+
+C4 reacts if all the acknowledgements received during one nominal max RTT are signs of a capacity drop.
+A single acknowledgement that does not meet the conditions restarts the test. A
+few packets delayed by jitter are thus not mistaken for a drop.
+The test is not performed in the Initial and Recovery states, or if the smoothed RTT is not larger than 1 ms.
+While the test is in progress, C4 does not end the current era, and thus does not update the nominal max RTT.
+
+### Reaction
+
+When a capacity drop is detected, C4 enters Recovery, after setting:
+
+~~~
+saved_rate = nominal_rate
+undo_rtt = max(rtt_sample*7/8,
+               3*nominal_max_rtt + 4*MTU/rate_estimate)
+nominal_rate = rate_estimate
+recent_maximum_rate = rate_estimate
+backlog = 1
+~~~
+
+The nominal rate is set to the last measurement, not to the highest one received during the test,
+because older measurements may include packets delivered before the drop. If the last
+measurement is too low, the ones received during Recovery will
+increase the nominal rate, as no congestion signal was received. The probe level
+is reset to its default value.
+
+This is not a congestion event. The coefficient `beta` is not applied, and the event is not counted in
+the number of successive congestion events (see {{persistent-congestion}}).
+
+The queue caused by the drop will take some time to drain. Until then, the RTT remains high. The RTT samples
+of packets sent before the reaction are not used to update the nominal max RTT. C4 also
+does not reenter the Initial state because of high jitter (see {{restart-high-jitter}}) until one of these events happens:
+the nominal rate has grown at the end of a Recovery, the reaction is undone, or C4 enters the Initial state for another reason.
+
+### Undoing the reaction
+
+The same signs may appear if the path suddenly becomes longer instead of slower: the RTT increases,
+and the rate measurements remain low until the congestion window is adapted to the
+new RTT. C4 can only tell the difference after draining the queue. If
+the path became slower, the RTT comes back close to its previous value. If it became
+longer, the RTT remains high.
+
+C4 waits until the bytes in transit are lower than or equal to CWND, and then until a packet sent after that
+is acknowledged. At that point:
+
+~~~
+if rtt_sample > undo_rtt and saved_rate > nominal_rate:
+    # the path became longer
+    nominal_rate = saved_rate
+    recent_maximum_rate = saved_rate
+    nominal_max_rtt = max(nominal_max_rtt, rtt_sample)
+~~~
+
+In both cases, the `saved_rate` is then forgotten. It is also
+forgotten if a congestion signal caused by packet losses or CE marks is received before that, because
+these signals confirm that the capacity did drop.
+
 ## Trimming an overestimated nominal rate {#trimming}
 
 Despite taking precautions to make the rate estimation reliable, there
@@ -1146,6 +1238,7 @@ The backlog fraction is initialized to zero. Upon exit of the Initial phase, it
 is set to the value of `initial_backlog` (see {{initial-growth}}), capped to 1 (100%).
 If C4 enters Recovery after the Pushing phase without a congestion signal, the backlog fraction is incremented by the part
 of the push that was not delivered, see {{c4-pushing}}.
+The backlog is set to 1 after a sudden drop of the path capacity, see {{capacity-drop}}.
 The "draining needed" flag is set if the RTT is reduced.
 
 Upon entering the recovery phase, the coefficient "alpha" is set
@@ -1290,6 +1383,7 @@ This section should be deleted before publication as an RFC
 * do not count as "no growth" the eras and intervals during which the sender was blocked by
   flow control, see {{initial-growth}}
 * set a floor of 2 packets per RTT for the pacing rate
+* detect and react to sudden drops of the path capacity that do not cause losses or CE marks, see {{capacity-drop}}
 * specify the reset after path changes, and the recovery from spurious changes, see {{path-changes}}
 * align the text with the implementation: congestion events received during recovery, initial value of the nominal max RTT,
   and use of the peak rate during the Initial phase

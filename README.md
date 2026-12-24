@@ -124,7 +124,8 @@ The specs involving BBR set the picoquic option `X` (`main_cc_options: X` or
 compared to a BBR that follows
 [draft-ietf-ccwg-bbr-07](https://datatracker.ietf.org/doc/html/draft-ietf-ccwg-bbr-07).
 This requires a version of picoquic that includes
-[PR 2497](https://github.com/private-octopus/picoquic/pull/2497).
+[PR 2497](https://github.com/private-octopus/picoquic/pull/2497) and 
+[PR 2503](https://github.com/private-octopus/picoquic/pull/2503).
 
 The qlog traces produced by the simulation scenarios can be visualized with the
 script `qloggraph.py` of the [qlogtools](https://github.com/private-octopus/qlogtools)

@@ -2,7 +2,9 @@
 #
 # The statistics directory (<run_dir>/stats) has one CSV file per test case,
 # written by test_loop.py, and one "q_" CSV per test case, written by qlogstats.py
-# with the RTT, load and packet loss of each run. The test CSV has column for:
+# with the RTT, load and packet loss of each run. Media test cases also have one "m_"
+# CSV, written by mediastats.py with the estimated media quality of each run.
+# The test CSV has column for:
 #  - result: Success or Fail
 #  - rep: from 1 to N, the repeat number
 #  - time: the execution time of the test
@@ -49,7 +51,7 @@ test_groups = [
     [ "buffer bloat", [ "bbloat", "bbloat_c4", "bbloat_bbr", "bbloat_cubic" ], "time", "Buffer bloat" ],
     [ "wifi", [ "wifi_bad", "wifi_fade", "wifi_suspension", "wifi_bad_bbr", "wifi_bad_c4", "wifi_bad_cubic" ], "time", "Wi-Fi"],
     [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr", "ecn_c4_lg", "ecn_cubic_lg", "ecn_bbr_lg" ], "time", "ECN" ],
-    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "media_down", "media_back", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls", "media_blackhole" ], "media", "Media" ],
+    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "media_down", "media_back", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls", "media_blackhole", "bench_clean", "bench_3g", "bench_lossy_wifi", "bench_low_bw", "bench_bw_drop" ], "media", "Media" ],
 ]
 
 
@@ -93,6 +95,15 @@ class test_report:
             x = self.df[metric].mean() * scale
         return 0.0 if math.isnan(x) else round(x, 2)
 
+    # Average and worst 10% of a media estimate, or None if the test case does not have it
+    def media_average(self, metric):
+        x = self.df[metric].mean()
+        return None if math.isnan(x) else x
+
+    def media_low10(self, metric):
+        x = self.df[metric].quantile(q=0.1, interpolation='linear')
+        return None if math.isnan(x) else x
+
     def top90(self, metric, scale=1):
         x = self.df[metric].quantile(q=0.9, interpolation='linear') * scale
         return safe_round(x)
@@ -106,9 +117,11 @@ class test_case_group:
         self.tc = tc
         self.alg_report = [ None, None, None ]
         self.q_alg_report = [ None, None, None ]
+        self.m_alg_report = [ None, None, None ]
         for i in range(0,nb_alts):
             self.alg_report.append(None)
             self.q_alg_report.append(None)
+            self.m_alg_report.append(None)
 
 # Grouping of reports
 
@@ -142,7 +155,8 @@ class report_list:
         for report_name in sorted(files):
             if report_name.endswith(".csv"):
                 is_q = report_name.startswith("q_")
-                base_name = report_name[2:] if is_q else report_name
+                is_m = report_name.startswith("m_")
+                base_name = report_name[2:] if is_q or is_m else report_name
                 algo_case = base_name[:-4]
                 if spec_names is not None and not algo_case in spec_names:
                     continue
@@ -161,6 +175,8 @@ class report_list:
                             algo_rank = n+2
                         if is_q:
                             self.test_cases[tc].q_alg_report[algo_rank] = rp
+                        elif is_m:
+                            self.test_cases[tc].m_alg_report[algo_rank] = rp
                         else:
                             self.test_cases[tc].alg_report[algo_rank] = rp
 
@@ -189,11 +205,10 @@ class report_list:
             sm = "| " + tc + " | "
             has_metric = False
             for i in range(0,3 + self.nb_alts):
-                x = 0
-                if reports[i] == None:
+                x = None if reports[i] is None else value_fn(reports[i])
+                if x is None:
                     sm += " |"
                 else:
-                    x = value_fn(reports[i])
                     sx = str(x) if digits is None else f"{x:.{digits}f}"
                     sm += " " + sx + suffix + " |"
                     if x > 0:
@@ -217,6 +232,22 @@ class report_list:
             self.do_metric_report(F, grp, tl, "average av_latency (ms)", 'alg_report', lambda rp: rp.average_f('av_latency', US_TO_MS), digits=0)
             self.do_metric_report(F, grp, tl, "top 90% max_latency (ms)", 'alg_report', lambda rp: rp.top90_f('max_latency', US_TO_MS), digits=0)
         self.do_metric_report(F, grp, tl, "average packet loss rate", 'q_alg_report', lambda rp: rp.average_2d('loss_rate', 100), suffix="%")
+        if metric_type == 'media':
+            self.do_media_estimates(F, grp, tl)
+
+    # Estimates computed by mediastats.py, if the stats directories have them
+    def do_media_estimates(self, F, grp, tl):
+        if not any(rp is not None for tc in tl if tc in self.test_cases for rp in self.test_cases[tc].m_alg_report):
+            return
+        F.write("The following tables are estimates of the media quality, from 1 (bad) to 5 (excellent). They imitate the\n")
+        F.write("[Media Transports Index](https://labs.livetok.io/media-transports-index), but cannot be compared with its\n")
+        F.write("results: the simulations do not encode, buffer or play the media, and part of the formula is not published.\n")
+        F.write("The best possible score is about 4.6.\n\n")
+        self.do_metric_report(F, grp, tl, "average estimated score", 'm_alg_report', lambda rp: rp.media_average('score'), digits=2)
+        self.do_metric_report(F, grp, tl, "worst 10% estimated score", 'm_alg_report', lambda rp: rp.media_low10('score'), digits=2)
+        self.do_metric_report(F, grp, tl, "average estimated audio MOS", 'm_alg_report', lambda rp: rp.media_average('audio_mos'), digits=2)
+        self.do_metric_report(F, grp, tl, "average estimated video MOS", 'm_alg_report', lambda rp: rp.media_average('video_mos'), digits=2)
+        self.do_metric_report(F, grp, tl, "average estimated lip sync score", 'm_alg_report', lambda rp: rp.media_average('lip_sync'), digits=2)
 
     def do_report(self, F):
         self.reported = set()

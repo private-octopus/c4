@@ -57,6 +57,23 @@ informative:
     author:
     -
       ins: C. Huitema
+
+   MediaTransportsIndex:
+    target: https://labs.livetok.io/media-transports-index
+    title: "Media Transports Index"
+    date: "2026"
+    author:
+    -
+      org: LiveTok
+
+   G107:
+    target: https://www.itu.int/rec/T-REC-G.107
+    title: "The E-model: a computational model for use in transmission planning"
+    seriesinfo: "ITU-T Recommendation G.107"
+    date: "2015"
+    author:
+    -
+      org: ITU-T
    
 --- abstract
 
@@ -87,7 +104,7 @@ and the live networking tests (see {{live-tests}}).
 
 # Tests and metrics
 
-For each simulation scenario, we measure up to 4 different metrics:
+For each simulation scenario, we measure up to 5 different metrics:
 
 * The average execution time,defined as the simulated time
   necessary to execute the scenario, which we express as two numbers:
@@ -118,7 +135,16 @@ For each simulation scenario, we measure up to 4 different metrics:
   - the average value of the average frame latency per connection,
   - the top 90th percentile of the max frame latency per connection.
 
-The 4 different metrics and their variants do not make sense for
+* The estimated media quality, a score between 1 (bad) and 5 (excellent)
+  computed from the delivery times of the media frames, as explained
+  in {{media-quality}}. We monitor:
+
+  - the average score over all simulations for the scenario,
+  - the 10th percentile of the score, i.e., the score of the worst 10% of simulations,
+  - and, the averages of the main components of the score: audio quality,
+    video quality and lip synchronization.
+
+The 5 different metrics and their variants do not make sense for
 all scenarios:
 
   - we monitor the execution time for all scenarios except the media
@@ -127,8 +153,9 @@ all scenarios:
   - we monitor the RTT for all scenarios except the media
     scenarios, for which the frame latency provides better information.
   
-  - for the media transmission tests, we only monitor the frame latency;
-    we do not monitor the frame latency for the other test scenarios.
+  - for the media transmission tests, we only monitor the frame latency
+    and the estimated media quality; we do not monitor them for the other
+    test scenarios.
   
   - we only monitor the load factor for scenarios that involve multiple
     competing connections.
@@ -853,6 +880,71 @@ The goal is to verify that an application limited connection resumes
 sending at the media rate after each outage, without remaining stuck
 with the values remembered before the outage.
 The limits on delays include the frames delayed by the outages.
+
+### Media benchmark scenarios (bench) {#media-bench}
+
+The Media Transports Index {{MediaTransportsIndex}} is a public benchmark that
+compares how media transports behave during a 60 seconds call with audio and 720p video,
+on a clean network and on several kinds of degraded networks. The "bench" tests simulate a
+similar call in the same network conditions:
+
+| Test | Data rate | One way delay | Packet loss |
+| --- | --- | --- | --- |
+| bench_clean | 100Mbps | 20ms | none |
+| bench_3g | 1.5Mbps | 75ms | 0.5% |
+| bench_lossy_wifi | 8Mbps | 60ms | 5% |
+| bench_low_bw | 700kbps | 40ms | none |
+| bench_bw_drop | 4Mbps, then 700kbps for 20 seconds, then 4Mbps | 40ms | none |
+
+The benchmark publishes the data rates, delays and loss rates of the
+degraded networks, except for the delay of the "bandwidth drop" scenario. We chose that
+delay, as well as the data rate and delay of the clean network. The benchmark applies the degraded conditions
+either to the sender or to the receiver. We apply them to both directions of the path.
+The losses are simulated by dropping one packet after every 199 packets for a 0.5% loss rate,
+or after every 19 packets for a 5% loss rate. The bottleneck buffer
+holds at most 100ms of traffic, so congestion can cause additional losses.
+
+The simulated call lasts 60 seconds. It includes the same audio as the other media tests, sending
+80 bytes every 20ms, and three simulcast video layers of 30 frames per second,
+organized as groups of 30 frames:
+
+* a low definition layer with a 12500 bytes I-Frame and 1250 bytes P-Frames, about 0.4Mbps, with priority 4,
+* a medium definition layer with a 20000 bytes I-Frame and 2000 bytes P-Frames, about 0.6Mbps, with priority 6,
+* a high definition layer with a 62500 bytes I-Frame and 6250 bytes P-Frames, about 2Mbps, with priority 8.
+
+The three layers and the audio require about 3Mbps. That fits in the clean and lossy Wi-Fi networks, but not
+in the 3G or low bandwidth networks, or during the bandwidth drop. In these cases, we expect
+the audio and the low definition layer to be delivered without excessive delays, while the higher layers are
+delivered only partially. As in the other tests, the receiver stops the current group of frames of the medium and
+high definition layers if the frames arrive more than 250ms late. The limits on
+delays apply to the audio and the low definition video. The estimated media quality
+accounts for all the layers.
+
+### Estimated media quality {#media-quality}
+
+The Media Transports Index gives each call a score between 1 and 5, the
+weighted average of several components: audio quality, video quality, audio latency, video latency,
+and lip synchronization. The weights and part of the formulas are not
+published. We compute a similar score for all the media tests, using the times at which the frames
+were ready to send and were received:
+
+| Component | Weight | Computation |
+| --- | --- | --- |
+| Audio quality | 0.32 | E-model {{G107}}, as a function of the audio frame loss rate |
+| Video quality | 0.29 | Data rate of the best layer received in time, and share of time without a new picture |
+| Lip synchronization | 0.14 | Difference between the average audio and video latencies |
+| Audio latency | 0.11 | 5 up to 150ms, 4 at 250ms, 3 at 400ms, 2 at 800ms, 1 from 1.6 seconds |
+| Video latency | 0.09 | Same as audio latency |
+
+The sum is divided by the total weight of the components present in the test, so the tests
+that only include audio also have a score. We inferred the weights and the latency and lip synchronization curves
+from the published results of the benchmark. The video quality formula is our own approximation, and we do not
+evaluate the quality of the pictures, which is about 5% of the benchmark score.
+The best possible score is about 4.6.
+
+The simulations do not include the capture, encoding, buffering and playback of the
+media. The scores can be used to compare congestion control algorithms in the
+same simulated conditions, but they cannot be compared with the scores published by the benchmark.
 
 # Simulation results {#results}
 

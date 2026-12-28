@@ -1233,7 +1233,8 @@ rate to the value of the "recent maximum rate", which hopefull reflects the
 new path bandwidth.
 
 This change resulted in a significant improvement in the performance measured
-in simulations of path bandwidth reductions.
+in simulations of path bandwidth reductions. It does not help if the drop does not cause losses
+or CE marks, see {{capacity-drop}}.
 
 ## Two steps cascade or continuous push 
 
@@ -1941,6 +1942,76 @@ rate, and then paces at that rate, spreading the frames that are sent in bursts.
 application limited senders should pace at a higher rate is a more general
 question, which we will study separately.
 
+## Capacity drops without losses {#capacity-drop}
+
+We simulated a video call over a 10 Mbps path with a 20 ms RTT and a very large bottleneck buffer, in
+which the capacity suddenly drops to 1 Mbps. C4 did not notice.
+The large buffer does not drop packets and does not set CE marks. The delays increase, but C4 ignores
+delays when it is not probing, because on Wi-Fi networks they are most often caused by jitter.
+The nominal rate remained at 9.9 Mbps while the measured rate was 0.99 Mbps.
+
+The queue also caused the runaway of the max RTT described in {{preventing-runaway-max-RTT}}. The nominal max RTT followed the queue, from 24 ms to 1.7 seconds,
+and CWND grew from 37 KB to 2.1 MB. The average latency of the audio and low definition video reached 2 seconds,
+even though these streams only need 0.6 Mbps and have a higher priority than the high
+definition video. Priorities have no effect on packets already waiting in the network.
+
+### Combining delays and rates
+
+A high delay may be jitter, and a low rate may just show that
+the application has little to send. We only conclude that the capacity dropped if both happen at the
+same time, if the network and not the application is limiting the transmission,
+and if that lasts for a full nominal max RTT without any exception. C4 then sets the nominal
+rate to the measured rate, and enters Recovery to drain the queue.
+The details are in the C4 specification.
+
+The results do not depend much on the constants. Requiring that the rate falls below 1/3 instead of
+1/2 of the nominal rate, or waiting for 1.5 or 2 max RTTs instead of 1, gave similar results.
+
+Two details turned out to matter:
+
+* Our first version set the nominal rate to the highest rate measured during the test, which seemed
+  safer. But the oldest measurements may include data delivered before the
+  drop. The nominal rate could then remain too high after the reaction.
+* After the reaction, the max RTT is still high compared to the min RTT, because of the queue. C4
+  interpreted that as high jitter, and entered the Initial state again, adding to the queue.
+  We now prevent that until the nominal rate grows.
+
+These problems only appeared for some values of the time at which the drop happens. The
+simulations must be repeated with many different drop times to be meaningful.
+
+### Slower or longer?
+
+A routing event may also make the path longer without changing its capacity. The first signs are the same,
+and reducing the rate is then a mistake. C4 cannot tell the difference immediately,
+but it can once the queue is drained: if the RTT is still
+high, it was not caused by the queue. C4 then restores the previous nominal rate and
+adopts the new RTT. Checking the RTT earlier does not work, because at low data rates the queue
+takes a long time to drain.
+
+### Results
+
+The following table shows the average latency of the audio and low definition video when the capacity
+drops from 10 Mbps for 20 seconds, as the median and the worst of 40 different drop times:
+
+| Capacity after the drop | without the test | with the test |
+| ---- | ---:| ---:|
+| 5 Mbps | 31 / 31 ms | 27 / 28 ms |
+| 2.5 Mbps | 839 / 907 ms | 34 / 46 ms |
+| 1 Mbps | 1924 / 2040 ms | 78 / 156 ms |
+| 1 Mbps, 100 ms buffer | 112 / 246 ms | 59 / 88 ms |
+| 0.5 Mbps | 4070 / 4450 ms | 648 / 915 ms |
+
+At 0.5 Mbps, the capacity is lower than the rate of the audio and low definition video.
+
+The test has a cost in other scenarios:
+
+* When the RTT suddenly increases from 20 to 400 ms, the maximum latency during the change is 1098 ms
+  instead of 431 ms, and bulk transfers take 2% longer. The cost is small for an increase from 20 to 100 ms.
+* On links with very high jitter, a single connection may lose up to 2% of the link capacity. The
+  loss is at most 0.4% if two connections share the link.
+* In the test "repro_c4_media_wf", media over bad Wi-Fi, the average latency increases from 113 to 124 ms, and the
+  maximum latency from 713 to 922 ms.
+
 # State Machine
 
 The state machine for C4 has the following states:
@@ -1954,8 +2025,8 @@ The state machine for C4 has the following states:
   connection, or after persistent congestion, the startup state
   begins with the remembered "seed" values, see {{resume-revisited}}.
 * "recovery": the connection enters that state after
-  "startup", "pushing", or a congestion detection in
-  a "cruising" state. It remains in that state for
+  "startup", "pushing", a congestion detection in
+  a "cruising" state, or a sudden drop of the path capacity. It remains in that state for
   at least one roundtrip, until the first packet sent
   in "recovery" is acknowledged. Once that happens,
   the connection goes back

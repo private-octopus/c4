@@ -1,10 +1,12 @@
 main_cc_algo: bbr
+main_cc_options: X
 main_start_time: 0
 main_scenario_text: =b1:*1:397:10000000;
 nb_connections: 2
 main_start_time: 1000000
 main_target_time: 22000000
 background_cc_algo: bbr
+background_cc_options: X
 background_start_time: 0
 start_jitter: 250000
 background_scenario_text: =b1:*1:397:20000000;

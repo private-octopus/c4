@@ -119,6 +119,14 @@ compute qlog traces for the connections in that scenario. The simulation
 scenario is specified in a text file. Some examples of simulation scenarios are provided
 in the `sim_specs` folder.
 
+The specs involving BBR set the picoquic option `X` (`main_cc_options: X` or
+`background_cc_options: X`). This turns off the picoquic extensions of BBR, so that C4 is
+compared to a BBR that follows
+[draft-ietf-ccwg-bbr-07](https://datatracker.ietf.org/doc/html/draft-ietf-ccwg-bbr-07).
+This requires a version of picoquic that includes
+[PR 2497](https://github.com/private-octopus/picoquic/pull/2497) and 
+[PR 2503](https://github.com/private-octopus/picoquic/pull/2503).
+
 The qlog traces produced by the simulation scenarios can be visualized with the
 script `qloggraph.py` of the [qlogtools](https://github.com/private-octopus/qlogtools)
 repository, which produces graphs showing how key parameters like congestion

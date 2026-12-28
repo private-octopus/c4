@@ -49,7 +49,7 @@ test_groups = [
     [ "buffer bloat", [ "bbloat", "bbloat_c4", "bbloat_bbr", "bbloat_cubic" ], "time", "Buffer bloat" ],
     [ "wifi", [ "wifi_bad", "wifi_fade", "wifi_suspension", "wifi_bad_bbr", "wifi_bad_c4", "wifi_bad_cubic" ], "time", "Wi-Fi"],
     [ "ecn", [ "ecn", "ecn_c4", "ecn_cubic", "ecn_bbr", "ecn_c4_lg", "ecn_cubic_lg", "ecn_bbr_lg" ], "time", "ECN" ],
-    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls", "media_blackhole" ], "media", "Media" ],
+    [ "media", [ "media", "media10", "media_600fr", "media_short_long", "media_wb", "media_wf", "media_ws", "media_ecn", "media_backload", "audio_loss", "media_loss", "media_pause_drop", "media_down", "media_back", "layer_up", "audio_squeeze", "audio_video_wb", "audio_video_cubic", "four_calls", "media_blackhole" ], "media", "Media" ],
 ]
 
 

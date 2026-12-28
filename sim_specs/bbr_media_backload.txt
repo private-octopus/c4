@@ -1,4 +1,5 @@
 main_cc_algo: bbr
+main_cc_options: X
 main_start_time: 0
 main_scenario_text: =a0:d50:p2:S:n100:80;=a1:=a0:d50:p2:S:n500:80;=vlow:s30:p4:S:n360:1600:G30:I16000;=vmid:s30:p6:S:n360:6250:G30:I62500:D250000;
 nb_connections: 2
@@ -14,6 +15,6 @@ icid: edb1bb00
 qlog_dir: cclog
 qperf_log: bbr_media_backload_qperflog.csv
 media_stats_start: 200000
-media_latency_average: 88000
+media_latency_average: 95000
 media_latency_max: 375000
 media_excluded: vhigh, vmid, vlast

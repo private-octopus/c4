@@ -144,6 +144,8 @@ py scripts/test_report.py tmp/runs/<name>/report.md tmp/runs/<name>/stats [<othe
 
 For each spec, `test_loop.py` writes the result of each run in `<run dir>/stats/<spec>.csv`,
 and the RTT, load and packet loss rate of each run in `<run dir>/stats/q_<spec>.csv`.
+For media specs, it also writes an estimate of the media quality of each run in
+`<run dir>/stats/m_<spec>.csv`; `scripts/mediastats.py` explains how it is computed.
 It then keeps the qlogs (in `<run dir>/cclog`) and media logs (in `<run dir>/media`)
 of the worst run, the median run and up to 5 failed runs only, and lists them in
 `<run dir>/stats/kept_runs.csv`. Use `--keep-qlogs all` to keep every qlog, or `none`.

@@ -14,7 +14,8 @@
 # A pattern is a spec name, or a prefix ending with '*'. The simulator runs in
 # <run_dir>. For each spec, the script writes:
 # - <run_dir>/stats/<spec>.csv, the result of each run;
-# - <run_dir>/stats/q_<spec>.csv, the qlog statistics of each run (see qlogstats.py).
+# - <run_dir>/stats/q_<spec>.csv, the qlog statistics of each run (see qlogstats.py);
+# - <run_dir>/stats/m_<spec>.csv, for media specs, the estimated media quality of each run (see mediastats.py).
 # It then keeps the qlogs (in <run_dir>/cclog) and the media logs (in <run_dir>/media)
 # of a few runs only: by default, the worst run, the median run, and up to 5 failed
 # runs, listed in <run_dir>/stats/kept_runs.csv. The specs of the run, and whether
@@ -29,6 +30,7 @@ import time
 import shutil
 from pathlib import Path
 
+import mediastats
 import qlogstats
 
 C4_DIR = Path(__file__).resolve().parent.parent
@@ -119,6 +121,7 @@ def run_one_test(t_name, cfg, bucket_id):
                     if l.startswith("Fail,"):
                         print(l)
             qlogstats.spec_qlog_stats(spec, cfg.qlog_dir, cfg.stats_dir)
+            mediastats.spec_media_stats(spec, cfg.run_dir, cfg.stats_dir)
             if cfg.keep_qlogs == "all":
                 prune_spec_files(spec, cfg, None)
             else:

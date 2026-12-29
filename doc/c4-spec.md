@@ -994,6 +994,8 @@ beginning of the window are ignored. The minimum value of 64
 ensures that the loss of a single packet is never treated as
 a congestion signal. If a packet declared lost is acknowledged later, the
 loss was spurious, and that packet is removed from `nb_lost`.
+Losses detected solely based on timer are not counted (see {{no-pto}}), and
+are thus not removed either.
 
 A loss signal is detected if the loss rate is larger than 2%.
 In that case, the coefficient `beta` is set to 1/4.

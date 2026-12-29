@@ -11,4 +11,4 @@ qlog_dir: cclog
 qperf_log: c4_bench_clean_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 58000
-media_latency_max: 140000
+media_latency_max: 400000

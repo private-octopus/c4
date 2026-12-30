@@ -11,7 +11,7 @@ qlog_dir: cclog
 qperf_log: cubic_bench_bw_drop_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 330000
-media_latency_max: 6000000
+media_latency_max: 3000000
 media_excluded: vmid, vhigh
 link_scenario: 20000000:U0.004:D0.004:L40000:Q100000;20000000:U0.0007:D0.0007:L40000:Q100000;600000000:U0.004:D0.004:L40000:Q100000
 start_jitter: 1000000

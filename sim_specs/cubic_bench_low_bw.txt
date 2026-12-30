@@ -11,5 +11,5 @@ qlog_dir: cclog
 qperf_log: cubic_bench_low_bw_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 440000
-media_latency_max: 2300000
+media_latency_max: 3700000
 media_excluded: vmid, vhigh

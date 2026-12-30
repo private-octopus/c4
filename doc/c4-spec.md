@@ -153,10 +153,11 @@ after a sudden drop of the path capacity, as specified in {{capacity-drop}}.
 The "congested" condition is defined as being in the
 recovery state and having either entered that state due
 to a congestion event, or having received a congestion
-event after entering recovery. There is one exception: if the
+event after entering recovery. There are two exceptions. If the
 congestion event was received in the Initial state before the
 seed was verified, measurements received during recovery do update the
-nominal rate without a cap, see {{initial-seeded}}.
+nominal rate without a cap, see {{initial-seeded}}. If
+the reaction to packet losses is undone, the "congested" condition ends, see {{spurious-losses}}.
 
 Updating the nominal rate without a cap
 in these conditions would cause a congestion bounce: the
@@ -253,7 +254,9 @@ C4 maintains a set of variables tracking the evolution of the flow:
   used to detect and manage persistent congestion (see {{persistent-congestion}}),
 - the estimate of the backlog, as a fraction between 0 and 1 (see {{draining}}),
 - the start time of the current signs of a capacity drop, and the nominal rate
-  before the last reaction to such a drop (see {{capacity-drop}}).
+  before the last reaction to such a drop (see {{capacity-drop}}),
+- the nominal rate and nominal max RTT before the last reaction to packet losses
+  (see {{spurious-losses}}).
 
 
 ## Per era variables {#era-variables}
@@ -743,7 +746,8 @@ was already applied when entering recovery. Events arriving during recovery do
 not cause further reductions. However, they indicate that queues are still building up. If a
 congestion event is received when the coefficient `alpha_current` is 15/16, C4
 sets it to 7/8 and restarts the recovery era.
-Losses of packets sent before entering recovery are ignored.
+Losses of packets sent before entering recovery do not cause a new reaction, but they are
+counted when deciding whether the losses were spurious (see {{spurious-losses}}).
 Excess delays are congestion events if they are measured on packets sent during
 the previous probe or push (see {{delay-signal}}).
 
@@ -975,7 +979,7 @@ Delay signals are ignored for packets sent in the Cruising or Recovery states, i
 C4 was sending at or below the nominal rate. In this case, the larger RTT is used to
 update the nominal max RTT, as specified in {{nominal-max-rtt}}.
 
-## Detecting Excessive Losses
+## Detecting Excessive Losses {#loss-signal}
 
 C4 computes a loss rate over a window composed of the current era and the previous era:
 
@@ -988,7 +992,10 @@ loss_rate = nb_lost / max(nb_sent, 64)
 The loss rate is evaluated each time a packet is declared lost. Losses of packets sent before the
 beginning of the window are ignored. The minimum value of 64
 ensures that the loss of a single packet is never treated as
-a congestion signal.
+a congestion signal. If a packet declared lost is acknowledged later, the
+loss was spurious, and that packet is removed from `nb_lost`.
+Losses detected solely based on timer are not counted (see {{no-pto}}), and
+are thus not removed either.
 
 A loss signal is detected if the loss rate is larger than 2%.
 In that case, the coefficient `beta` is set to 1/4.
@@ -1083,6 +1090,42 @@ by the same factor:
 ~~~
     nominal_max_rtt = (1-beta)*nominal_max_rtt
 ~~~
+
+### Undoing the reaction to spurious losses {#spurious-losses}
+
+Some networks deliver packets out of order, for example if a router spreads the load over
+several paths of different lengths. The transport may declare the late packets lost,
+and only find out that these losses were spurious when the packets are acknowledged. If more than 2%
+of the packets are late, C4 sees a loss signal although there is no congestion. Without a correction,
+C4 would reduce the nominal rate again and again.
+
+When C4 enters Recovery because of a loss signal, it remembers the previous values, before applying
+any reduction:
+
+~~~
+undo_rate = nominal_rate
+undo_max_rtt = nominal_max_rtt
+~~~
+
+During Recovery, C4 updates the loss rate each time a loss is found to be spurious, as specified in {{loss-signal}}.
+The window then covers the packets sent during that Recovery and during the era before it.
+If the updated loss rate is not larger than 2%, the
+remaining losses do not indicate congestion, and C4 undoes the reaction:
+
+~~~
+nominal_rate = max(nominal_rate, undo_rate)
+nominal_max_rtt = max(nominal_max_rtt, undo_max_rtt)
+~~~
+
+C4 then remains in Recovery until the end of the era, but as if no congestion signal was received: the rate estimates
+update the nominal rate without a cap (see {{nominal-rate}}), and that Recovery is not counted
+in the number of successive congestion events (see {{persistent-congestion}}), unless
+another congestion signal is received.
+
+The remembered values are forgotten once the reaction is undone, and at the end of the Recovery. They are also forgotten if CE marks or excess delays
+are detected during that Recovery, because these signals confirm the congestion.
+
+The exit from the Initial state after a loss signal is not undone.
 
 ### Reaction to persistent congestion {#persistent-congestion}
 
@@ -1384,6 +1427,8 @@ This section should be deleted before publication as an RFC
   flow control, see {{initial-growth}}
 * set a floor of 2 packets per RTT for the pacing rate
 * detect and react to sudden drops of the path capacity that do not cause losses or CE marks, see {{capacity-drop}}
+* undo the reaction to packet losses if they are found to be spurious, for example because packets were
+  delivered out of order, see {{spurious-losses}}
 * specify the reset after path changes, and the recovery from spurious changes, see {{path-changes}}
 * align the text with the implementation: congestion events received during recovery, initial value of the nominal max RTT,
   and use of the peak rate during the Initial phase

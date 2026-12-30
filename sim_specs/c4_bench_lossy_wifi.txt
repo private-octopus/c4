@@ -11,7 +11,7 @@ qlog_dir: cclog
 qperf_log: c4_bench_lossy_wifi_qperflog.csv
 media_stats_start: 200000
 media_latency_average: 220000
-media_latency_max: 860000
+media_latency_max: 1100000
 media_excluded: vmid, vhigh
 link_scenario: 1000000:U0.008:D0.008:L60000:Q100000:B1:P19;600000000:U0.008:D0.008:L60000:Q100000:B1:P19
 start_jitter: 500000

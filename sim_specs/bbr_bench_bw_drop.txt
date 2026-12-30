@@ -15,4 +15,4 @@ media_latency_average: 340000
 media_latency_max: 20000000
 media_excluded: vmid, vhigh
 link_scenario: 20000000:U0.004:D0.004:L40000:Q100000;20000000:U0.0007:D0.0007:L40000:Q100000;600000000:U0.004:D0.004:L40000:Q100000
-start_jitter: 500000
+start_jitter: 1000000

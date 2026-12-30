@@ -1940,7 +1940,7 @@ After the outage, the frames still have a higher maximum latency than before,
 77 ms instead of 26 ms. An application limited sender exits the seeded Initial at its measured
 rate, and then paces at that rate, spreading the frames that are sent in bursts. Whether
 application limited senders should pace at a higher rate is a more general
-question, which we will study separately.
+question, discussed in {{app-limited-peak}}.
 
 ## Capacity drops without losses {#capacity-drop}
 
@@ -2011,6 +2011,52 @@ The test has a cost in other scenarios:
   loss is at most 0.4% if two connections share the link.
 * In the test "repro_c4_media_wf", media over bad Wi-Fi, the average latency increases from 113 to 124 ms, and the
   maximum latency from 713 to 922 ms.
+
+## Application limited senders and peak rate {#app-limited-peak}
+
+The nominal rate tracks the rate that the sender actually achieved. For a video call, that rate
+can fall close to the average rate of the media if there is competition or if packets are lost. C4 then spreads
+large video frames over a long time, although the path could carry them faster.
+
+C4 also measures a "peak rate" over short intervals. If the
+application limited the sender during the previous era, C4 now paces at 90% of that peak rate, and increases the congestion
+window to match. Without the larger window, there is almost no gain on links with 5% packet loss.
+
+### When not to use the peak rate
+
+The simulations showed that the peak rate must not always be used:
+
+* After a capacity drop, the old peak rate is wrong. If C4 keeps it, the latency can reach several seconds.
+* On slow links, the peak rate is close to the nominal rate. Using it builds a queue, which delays the audio.
+  C4 only uses the peak rate if 90% of it is larger than 1.5 times the nominal rate.
+* If several calls share a link, they may send large frames at the same time and fill the
+  queue. C4 stops using the peak rate for about 3 eras after excessive delays or CE marks.
+
+Stopping after packet losses as well would seem more cautious, but the losses may be random. When we tried
+it, the average latency of audio in the "audio squeeze" test, in which the capacity falls below the audio rate, went from 87 to 122 ms,
+worse than the 96 ms obtained without the peak rate.
+
+We also tried to measure how much the sender is application limited, by comparing the sending
+rate to the nominal rate. That did not work as well. The likely reason is that under competition, the nominal rate comes
+close to the sending rate, and the sender appears not limited just when the peak rate helps most. The ratio between
+peak rate and nominal rate is a better indication.
+
+### Results
+
+The following table shows the median delay of the first frame of a 1.2 Mbps video layer, which has a size of 37.5 KB:
+
+| Scenario | without peak rate | with peak rate |
+| ---- | ---:| ---:|
+| 100 Mbps link | 91 ms | 45 ms |
+| 8 Mbps link, 5% losses | 399 ms | 296 ms |
+| 20 Mbps link, Cubic download | 280 ms | 148 ms |
+| 20 Mbps link, C4 download | 219 ms | 128 ms |
+| 20 Mbps link with ECN, C4 download | 204 ms | 86 ms |
+
+We did not see significant changes in the performance of competing Cubic or BBR connections. There is a cost for:
+
+* audio sent in parallel with a C4 download: the 95th percentile of the latency goes from 116 to 131 ms.
+* four video calls sharing a 15 Mbps link: the average of the maximum latency goes from 239 to 264 ms.
 
 # State Machine
 

@@ -972,91 +972,91 @@ Here the statistics for the network events test cases.
 
 ###  average time (s) for network events tests
 
-|  average time (s) for network events tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average time (s) for network events tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| alone |  4.57 | 4.73 | 4.52 | 4.60 | 4.64 |
-| alone_200 |  1.10 | 1.22 | 1.11 | 1.10 | 1.15 |
-| alone_1_5M |  21.75 | 21.85 | 21.51 | 21.75 | 21.68 |
-| alone_512k |  16.28 | 16.21 | 16.20 | 16.28 | 16.28 |
-| low_and_up |  7.55 | 7.87 | 8.05 | 7.55 | 8.03 |
-| staircase |  14.83 | 15.81 | 14.93 | 14.83 | |
-| up_long_rtt |  16.40 | 17.46 | 16.88 | 16.38 | |
-| false_up |  8.33 | 8.87 | 7.65 | 8.33 | |
-| drop_and_back |  7.51 | 7.39 | 7.59 | 7.51 | 7.91 |
-| blackhole |  5.66 | 5.81 | 5.77 | 5.66 | 5.67 |
-| short_long |  17.71 | 28.77 | 22.29 | 17.44 | 17.80 |
-| satellite |  6.90 | 6.64 | 6.64 | 6.85 | 7.15 |
-| satellite_loss |  9.77 | 9.42 | 9.26 | 9.74 | |
+| alone |  4.60 | 4.69 | 4.53 | 4.59 | 4.64 |
+| alone_200 |  1.10 | 1.16 | 1.11 | 1.10 | 1.15 |
+| alone_1_5M |  21.75 | 21.69 | 21.51 | 21.75 | 21.68 |
+| alone_512k |  16.28 | 16.18 | 16.20 | 16.28 | 16.28 |
+| low_and_up |  7.56 | 7.92 | 8.05 | 7.56 | 8.03 |
+| staircase |  14.85 | 15.46 | 14.92 | 14.85 | |
+| up_long_rtt |  16.30 | 18.64 | 16.88 | 16.39 | |
+| false_up |  8.34 | 8.75 | 7.65 | 8.33 | |
+| drop_and_back |  7.51 | 7.31 | 7.59 | 7.51 | 7.91 |
+| blackhole |  5.66 | 5.76 | 5.77 | 5.66 | 5.67 |
+| short_long |  17.72 | 26.35 | 22.30 | 17.72 | 17.80 |
+| satellite |  6.92 | 6.64 | 6.64 | 6.90 | 7.15 |
+| satellite_loss |  9.26 | 9.58 | 9.29 | 9.54 | |
 
 ###  top 90% time (s) for network events tests
 
-|  top 90% time (s) for network events tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% time (s) for network events tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| alone |  4.62 | 4.78 | 4.56 | 4.90 | 4.91 |
-| alone_200 |  1.10 | 1.22 | 1.11 | 1.10 | 1.19 |
-| alone_1_5M |  21.75 | 21.89 | 21.52 | 21.75 | 21.68 |
-| alone_512k |  16.28 | 16.21 | 16.22 | 16.28 | 16.29 |
-| low_and_up |  7.55 | 7.88 | 8.08 | 7.56 | 8.04 |
-| staircase |  14.84 | 15.82 | 14.93 | 14.84 | |
-| up_long_rtt |  16.53 | 17.43 | 16.88 | 16.39 | |
-| false_up |  8.38 | 8.87 | 7.66 | 8.33 | |
-| drop_and_back |  7.51 | 7.39 | 7.60 | 7.51 | 7.92 |
-| blackhole |  5.66 | 5.82 | 5.77 | 5.66 | 5.67 |
-| short_long |  17.74 | 28.82 | 22.32 | 17.50 | 17.80 |
-| satellite |  6.91 | 6.64 | 6.64 | 6.85 | 7.16 |
-| satellite_loss |  10.11 | 9.48 | 10.06 | 10.64 | |
+| alone |  4.99 | 4.72 | 4.57 | 4.99 | 4.91 |
+| alone_200 |  1.10 | 1.16 | 1.11 | 1.10 | 1.19 |
+| alone_1_5M |  21.75 | 21.70 | 21.51 | 21.75 | 21.68 |
+| alone_512k |  16.28 | 16.18 | 16.22 | 16.28 | 16.29 |
+| low_and_up |  7.63 | 7.93 | 8.12 | 7.55 | 8.04 |
+| staircase |  14.86 | 15.57 | 14.93 | 14.86 | |
+| up_long_rtt |  16.37 | 18.75 | 16.88 | 16.40 | |
+| false_up |  8.38 | 8.75 | 7.66 | 8.33 | |
+| drop_and_back |  7.51 | 7.32 | 7.60 | 7.51 | 7.92 |
+| blackhole |  5.66 | 5.76 | 5.77 | 5.66 | 5.67 |
+| short_long |  17.74 | 26.37 | 22.32 | 17.74 | 17.80 |
+| satellite |  6.92 | 6.64 | 6.64 | 6.91 | 7.16 |
+| satellite_loss |  9.24 | 10.44 | 10.01 | 9.97 | |
 
 ###  average RTT (ms) for network events tests
 
-|  average RTT (ms) for network events tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average RTT (ms) for network events tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| alone |  93 | 87 | 140 | 93 | 94 |
-| alone_200 |  43 | 56 | 56 | 43 | 57 |
-| alone_1_5M |  49 | 57 | 86 | 49 | 51 |
-| alone_512k |  66 | 93 | 95 | 66 | 63 |
-| low_and_up |  107 | 106 | 119 | 107 | 110 |
-| staircase |  85 | 83 | 91 | 85 | |
-| up_long_rtt |  320 | 323 | 366 | 320 | |
-| false_up |  102 | 84 | 125 | 102 | |
-| drop_and_back |  116 | 120 | 130 | 116 | 115 |
-| blackhole |  119 | 152 | 128 | 119 | 135 |
-| short_long |  193 | 195 | 302 | 193 | 195 |
-| satellite |  630 | 631 | 612 | 630 | 601 |
-| satellite_loss |  633 | 619 | 607 | 631 | |
+| alone |  93 | 90 | 139 | 93 | 94 |
+| alone_200 |  43 | 58 | 56 | 43 | 57 |
+| alone_1_5M |  49 | 67 | 86 | 49 | 51 |
+| alone_512k |  66 | 87 | 95 | 66 | 63 |
+| low_and_up |  107 | 114 | 119 | 107 | 110 |
+| staircase |  85 | 88 | 91 | 85 | |
+| up_long_rtt |  319 | 324 | 366 | 320 | |
+| false_up |  101 | 91 | 125 | 101 | |
+| drop_and_back |  116 | 131 | 130 | 116 | 115 |
+| blackhole |  119 | 150 | 128 | 119 | 135 |
+| short_long |  193 | 226 | 302 | 193 | 195 |
+| satellite |  641 | 631 | 612 | 628 | 601 |
+| satellite_loss |  630 | 621 | 607 | 633 | |
 
 ###  top 90% of RTT + standard deviation (ms) for network events tests
 
-|  top 90% of RTT + standard deviation (ms) for network events tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% of RTT + standard deviation (ms) for network events tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| alone |  111 | 95 | 171 | 111 | 112 |
-| alone_200 |  52 | 77 | 74 | 52 | 84 |
-| alone_1_5M |  54 | 66 | 91 | 54 | 60 |
-| alone_512k |  80 | 102 | 106 | 80 | 74 |
-| low_and_up |  123 | 120 | 146 | 124 | 128 |
-| staircase |  97 | 92 | 110 | 97 | |
-| up_long_rtt |  367 | 382 | 447 | 367 | |
-| false_up |  128 | 96 | 156 | 128 | |
-| drop_and_back |  142 | 147 | 161 | 142 | 140 |
-| blackhole |  420 | 511 | 303 | 420 | 460 |
-| short_long |  233 | 236 | 407 | 233 | 235 |
-| satellite |  689 | 682 | 626 | 690 | 603 |
-| satellite_loss |  699 | 658 | 617 | 700 | |
+| alone |  111 | 101 | 171 | 110 | 112 |
+| alone_200 |  52 | 79 | 74 | 52 | 84 |
+| alone_1_5M |  54 | 84 | 91 | 54 | 60 |
+| alone_512k |  80 | 98 | 106 | 80 | 74 |
+| low_and_up |  127 | 137 | 147 | 123 | 128 |
+| staircase |  97 | 115 | 109 | 97 | |
+| up_long_rtt |  367 | 449 | 447 | 366 | |
+| false_up |  127 | 112 | 156 | 126 | |
+| drop_and_back |  142 | 164 | 161 | 142 | 140 |
+| blackhole |  421 | 511 | 303 | 420 | 460 |
+| short_long |  233 | 298 | 407 | 233 | 235 |
+| satellite |  726 | 682 | 626 | 688 | 603 |
+| satellite_loss |  707 | 663 | 617 | 714 | |
 
 ###  average packet loss rate for network events tests
 
-|  average packet loss rate for network events tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average packet loss rate for network events tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| alone |  0.73% | 1.53% | 5.43% | 0.57% | 0.0% |
-| alone_200 |  0.0% | 0.0% | 3.01% | 0.0% | 0.0% |
-| alone_1_5M |  0.52% | 0.45% | 10.21% | 0.52% | 0.0% |
-| alone_512k |  2.64% | 12.15% | 20.47% | 2.65% | 0.0% |
-| low_and_up |  0.31% | 0.4% | 2.78% | 0.32% | 0.0% |
-| staircase |  0.07% | 0.06% | 0.77% | 0.07% | |
-| up_long_rtt |  0.01% | 0.05% | 0.51% | 0.01% | |
-| false_up |  1.02% | 0.17% | 1.93% | 1.0% | |
-| drop_and_back |  2.88% | 2.6% | 7.76% | 2.88% | 0.0% |
-| blackhole |  0.07% | 1.17% | 4.85% | 0.07% | 0.0% |
-| short_long |  0.01% | 0.01% | 1.92% | 0.01% | 0.0% |
+| alone |  0.71% | 3.39% | 4.97% | 0.5% |  |
+| alone_200 |  0.0% | 0.0% | 3.04% | 0.0% |  |
+| alone_1_5M |  0.52% | 3.7% | 10.21% | 0.52% | |
+| alone_512k |  2.63% | 10.47% | 20.54% | 2.62% |  |
+| low_and_up |  0.33% | 1.16% | 2.83% | 0.31% |  |
+| staircase |  0.07% | 0.25% | 0.76% | 0.07% | |
+| up_long_rtt |  0.01% | 0.1% | 0.51% | 0.01% | |
+| false_up |  0.84% | 0.44% | 1.94% | 0.81% | |
+| drop_and_back |  2.88% | 3.56% | 7.76% | 2.88% |  |
+| blackhole |  0.07% | 0.81% | 4.85% | 0.07% |  |
+| short_long |  0.01% | 0.2% | 1.92% | 0.01% |  |
 | satellite_loss |  0.99% | 0.99% | 0.99% | 0.99% | |
 
 
@@ -1066,122 +1066,122 @@ Here the statistics for the compete test cases.
 
 ###  average time (s) for compete tests
 
-|  average time (s) for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average time (s) for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  3.34 | 4.66 | 3.18 | 3.13 | 2.77 |
-| vs_c4 |  4.37 | 6.26 | 5.16 | 4.38 | 4.96 |
-| vs_cubic |  4.05 | 6.74 | 4.59 | 4.05 | 4.07 |
-| after_c4 |  6.21 | 7.49 | 8.19 | 6.17 | 6.22 |
-| before_c4 |  2.73 | 3.26 | 3.15 | 2.70 | 2.70 |
-| vs_c4_lg |  20.96 | 22.13 | 23.38 | 20.95 | 21.41 |
-| vs_c4_lg2 |  20.80 | 21.75 | 21.92 | 20.82 | 21.18 |
-| vs_bbr_lg |  18.23 | 22.05 | 18.95 | 19.97 | 17.05 |
-| vs_bbr_lg2 |  16.78 | 17.36 | 21.78 | 19.49 | 17.55 |
-| vs_cubic_lg |  18.05 | 22.05 | 21.07 | 18.15 | 18.67 |
-| vs_cubic_lg2 |  15.77 | 17.50 | 20.90 | 15.85 | 16.23 |
-| cubic_leaves |  15.94 | 17.51 | 16.47 | 15.96 | |
+| vs_bbr |  3.39 | 4.64 | 3.39 | 3.40 | 2.77 |
+| vs_c4 |  4.38 | 6.27 | 5.22 | 4.39 | 4.96 |
+| vs_cubic |  4.08 | 5.67 | 4.60 | 4.07 | 4.07 |
+| after_c4 |  6.14 | 7.44 | 8.19 | 6.16 | 6.22 |
+| before_c4 |  2.73 | 2.97 | 3.16 | 2.76 | 2.70 |
+| vs_c4_lg |  20.96 | 21.83 | 23.42 | 20.96 | 21.41 |
+| vs_c4_lg2 |  20.84 | 21.63 | 21.96 | 20.87 | 21.18 |
+| vs_bbr_lg |  18.45 | 21.78 | 24.31 | 18.32 | 17.05 |
+| vs_bbr_lg2 |  17.35 | 17.91 | 21.26 | 17.27 | 17.55 |
+| vs_cubic_lg |  18.11 | 19.87 | 21.07 | 18.25 | 18.67 |
+| vs_cubic_lg2 |  15.85 | 17.33 | 20.89 | 15.81 | 16.23 |
+| cubic_leaves |  15.97 | 16.73 | 16.38 | 15.95 | |
 
 ###  top 90% time (s) for compete tests
 
-|  top 90% time (s) for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% time (s) for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  3.82 | 5.58 | 3.52 | 3.41 | 2.78 |
-| vs_c4 |  4.77 | 7.21 | 6.75 | 4.85 | 5.64 |
-| vs_cubic |  4.81 | 7.59 | 5.96 | 4.74 | 4.49 |
-| after_c4 |  6.95 | 8.05 | 9.39 | 6.93 | 6.37 |
-| before_c4 |  3.07 | 4.72 | 3.69 | 3.08 | 2.84 |
-| vs_c4_lg |  21.06 | 22.94 | 24.62 | 21.04 | 21.58 |
-| vs_c4_lg2 |  21.07 | 22.24 | 22.38 | 21.07 | 21.24 |
-| vs_bbr_lg |  19.78 | 22.78 | 21.04 | 21.08 | 20.84 |
-| vs_bbr_lg2 |  17.87 | 18.30 | 22.17 | 21.02 | 18.24 |
-| vs_cubic_lg |  19.96 | 22.87 | 21.70 | 19.86 | 19.64 |
-| vs_cubic_lg2 |  16.41 | 18.22 | 21.08 | 16.44 | 17.72 |
-| cubic_leaves |  16.07 | 18.18 | 17.18 | 16.07 | |
+| vs_bbr |  3.75 | 5.63 | 3.70 | 3.75 | 2.78 |
+| vs_c4 |  4.82 | 7.26 | 6.52 | 4.89 | 5.64 |
+| vs_cubic |  4.86 | 6.41 | 6.01 | 4.80 | 4.49 |
+| after_c4 |  7.02 | 7.92 | 9.45 | 6.99 | 6.37 |
+| before_c4 |  3.08 | 3.82 | 3.71 | 3.09 | 2.84 |
+| vs_c4_lg |  21.05 | 22.70 | 24.56 | 21.07 | 21.58 |
+| vs_c4_lg2 |  21.05 | 22.06 | 22.43 | 21.08 | 21.24 |
+| vs_bbr_lg |  19.83 | 22.54 | 25.37 | 19.96 | 20.84 |
+| vs_bbr_lg2 |  18.39 | 18.74 | 21.75 | 18.34 | 18.24 |
+| vs_cubic_lg |  19.84 | 21.07 | 21.64 | 20.12 | 19.64 |
+| vs_cubic_lg2 |  16.42 | 17.97 | 21.07 | 16.38 | 17.72 |
+| cubic_leaves |  16.11 | 17.24 | 17.10 | 16.04 | |
 
 ###  average RTT (ms) for compete tests
 
-|  average RTT (ms) for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average RTT (ms) for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  117 | 123 | 131 | 107 | 124 |
-| vs_c4 |  113 | 123 | 132 | 113 | 113 |
-| vs_cubic |  131 | 127 | 132 | 131 | 130 |
-| after_c4 |  125 | 111 | 114 | 125 | 117 |
-| before_c4 |  74 | 72 | 77 | 73 | 68 |
-| vs_c4_lg |  116 | 97 | 117 | 115 | 107 |
-| vs_c4_lg2 |  118 | 115 | 110 | 118 | 118 |
-| vs_bbr_lg |  128 | 109 | 138 | 129 | 135 |
-| vs_bbr_lg2 |  122 | 120 | 114 | 125 | 121 |
-| vs_cubic_lg |  132 | 101 | 130 | 131 | 131 |
-| vs_cubic_lg2 |  126 | 130 | 132 | 126 | 125 |
-| cubic_leaves |  108 | 89 | 115 | 108 | |
+| vs_bbr |  122 | 113 | 136 | 122 | 124 |
+| vs_c4 |  113 | 129 | 132 | 111 | 113 |
+| vs_cubic |  131 | 141 | 133 | 131 | 130 |
+| after_c4 |  126 | 117 | 114 | 125 | 117 |
+| before_c4 |  73 | 73 | 77 | 72 | 68 |
+| vs_c4_lg |  115 | 106 | 116 | 115 | 107 |
+| vs_c4_lg2 |  119 | 117 | 110 | 118 | 118 |
+| vs_bbr_lg |  132 | 106 | 120 | 132 | 135 |
+| vs_bbr_lg2 |  122 | 120 | 118 | 122 | 121 |
+| vs_cubic_lg |  132 | 134 | 130 | 132 | 131 |
+| vs_cubic_lg2 |  126 | 131 | 132 | 126 | 125 |
+| cubic_leaves |  108 | 100 | 117 | 108 | |
 
 ###  top 90% of RTT + standard deviation (ms) for compete tests
 
-|  top 90% of RTT + standard deviation (ms) for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% of RTT + standard deviation (ms) for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  158 | 162 | 163 | 143 | 154 |
-| vs_c4 |  150 | 159 | 159 | 150 | 152 |
-| vs_cubic |  158 | 156 | 163 | 158 | 153 |
-| after_c4 |  159 | 153 | 154 | 160 | 148 |
-| before_c4 |  110 | 101 | 109 | 110 | 107 |
-| vs_c4_lg |  153 | 135 | 151 | 153 | 143 |
-| vs_c4_lg2 |  150 | 149 | 141 | 149 | 151 |
-| vs_bbr_lg |  158 | 148 | 160 | 161 | 162 |
-| vs_bbr_lg2 |  150 | 149 | 145 | 154 | 151 |
-| vs_cubic_lg |  153 | 139 | 165 | 152 | 152 |
-| vs_cubic_lg2 |  150 | 151 | 159 | 150 | 150 |
-| cubic_leaves |  151 | 116 | 155 | 150 | |
+| vs_bbr |  158 | 149 | 166 | 154 | 154 |
+| vs_c4 |  149 | 157 | 159 | 148 | 152 |
+| vs_cubic |  157 | 163 | 163 | 158 | 153 |
+| after_c4 |  160 | 154 | 153 | 160 | 148 |
+| before_c4 |  111 | 101 | 110 | 110 | 107 |
+| vs_c4_lg |  152 | 139 | 151 | 153 | 143 |
+| vs_c4_lg2 |  150 | 149 | 141 | 150 | 151 |
+| vs_bbr_lg |  157 | 140 | 155 | 157 | 162 |
+| vs_bbr_lg2 |  149 | 149 | 149 | 150 | 151 |
+| vs_cubic_lg |  152 | 159 | 166 | 152 | 152 |
+| vs_cubic_lg2 |  150 | 151 | 159 | 149 | 150 |
+| cubic_leaves |  151 | 137 | 157 | 151 | |
 
 ###  average load for compete tests
 
-|  average load for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average load for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  65% | 47% | 74% | 69% | 81% |
-| vs_c4 |  50% | 33% | 47% | 49% | 46% |
-| vs_cubic |  54% | 30% | 50% | 54% | 52% |
-| after_c4 |  37% | 25% | 26% | 37% | 38% |
-| before_c4 |  60% | 50% | 49% | 61% | 60% |
-| vs_c4_lg |  51% | 31% | 35% | 51% | 48% |
-| vs_c4_lg2 |  57% | 52% | 40% | 57% | 52% |
-| vs_bbr_lg |  69% | 49% | 67% | 62% | 75% |
-| vs_bbr_lg2 |  74% | 72% | 35% | 64% | 71% |
-| vs_cubic_lg |  69% | 33% | 50% | 69% | 66% |
-| vs_cubic_lg2 |  79% | 71% | 55% | 78% | 77% |
-| cubic_leaves |  63% | 31% | 50% | 63% | |
+| vs_bbr |  63% | 47% | 69% | 63% | 81% |
+| vs_c4 |  49% | 34% | 47% | 49% | 46% |
+| vs_cubic |  54% | 38% | 50% | 54% | 52% |
+| after_c4 |  37% | 28% | 26% | 37% | 38% |
+| before_c4 |  60% | 53% | 49% | 59% | 60% |
+| vs_c4_lg |  51% | 33% | 36% | 51% | 48% |
+| vs_c4_lg2 |  57% | 51% | 40% | 57% | 52% |
+| vs_bbr_lg |  68% | 49% | 46% | 68% | 75% |
+| vs_bbr_lg2 |  72% | 69% | 46% | 72% | 71% |
+| vs_cubic_lg |  69% | 60% | 50% | 68% | 66% |
+| vs_cubic_lg2 |  78% | 71% | 55% | 79% | 77% |
+| cubic_leaves |  63% | 40% | 50% | 63% | |
 
 ###  top 90% load for compete tests
 
-|  top 90% load for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% load for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  73% | 55% | 80% | 74% | 82% |
-| vs_c4 |  56% | 43% | 60% | 55% | 49% |
-| vs_cubic |  65% | 38% | 67% | 65% | 53% |
-| after_c4 |  45% | 30% | 34% | 46% | 40% |
-| before_c4 |  70% | 57% | 58% | 71% | 62% |
-| vs_c4_lg |  55% | 40% | 45% | 55% | 55% |
-| vs_c4_lg2 |  62% | 56% | 45% | 62% | 53% |
-| vs_bbr_lg |  75% | 58% | 75% | 71% | 83% |
-| vs_bbr_lg2 |  78% | 75% | 42% | 72% | 74% |
-| vs_cubic_lg |  77% | 45% | 56% | 77% | 69% |
-| vs_cubic_lg2 |  82% | 74% | 58% | 82% | 81% |
-| cubic_leaves |  79% | 41% | 66% | 77% | |
+| vs_bbr |  70% | 57% | 75% | 69% | 82% |
+| vs_c4 |  56% | 39% | 62% | 56% | 49% |
+| vs_cubic |  65% | 42% | 67% | 64% | 53% |
+| after_c4 |  46% | 32% | 33% | 46% | 40% |
+| before_c4 |  70% | 59% | 59% | 70% | 62% |
+| vs_c4_lg |  55% | 38% | 43% | 56% | 55% |
+| vs_c4_lg2 |  61% | 54% | 45% | 61% | 53% |
+| vs_bbr_lg |  73% | 58% | 53% | 74% | 83% |
+| vs_bbr_lg2 |  77% | 72% | 54% | 77% | 74% |
+| vs_cubic_lg |  78% | 68% | 57% | 77% | 69% |
+| vs_cubic_lg2 |  82% | 74% | 57% | 82% | 81% |
+| cubic_leaves |  78% | 49% | 66% | 78% | |
 
 ###  average packet loss rate for compete tests
 
-|  average packet loss rate for compete tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average packet loss rate for compete tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| vs_bbr |  1.46% | 1.4% | 8.39% | 0.86% | 0.0% |
-| vs_c4 |  2.3% | 1.79% | 9.11% | 2.18% | 0.0% |
-| vs_cubic |  2.84% | 0.92% | 3.2% | 2.71% | 0.0% |
-| after_c4 |  4.83% | 2.12% | 5.19% | 4.87% | 0.0% |
-| before_c4 |  4.78% | 0.88% | 4.51% | 4.66% | 0.0% |
-| vs_c4_lg |  1.57% | 0.56% | 2.39% | 1.5% | 0.0% |
-| vs_c4_lg2 |  2.71% | 2.63% | 2.68% | 2.66% | 0.0% |
-| vs_bbr_lg |  1.19% | 0.43% | 1.76% | 1.84% | 0.0% |
-| vs_bbr_lg2 |  1.21% | 1.0% | 3.18% | 2.35% | 0.0% |
-| vs_cubic_lg |  0.62% | 0.17% | 0.81% | 0.57% | 0.0% |
-| vs_cubic_lg2 |  0.92% | 1.11% | 2.43% | 0.92% | 0.0% |
-| cubic_leaves |  0.53% | 0.16% | 0.9% | 0.53% | |
+| vs_bbr |  0.81% | 1.46% | 9.05% | 0.79% |  |
+| vs_c4 |  2.22% | 1.37% | 9.19% | 2.12% |  |
+| vs_cubic |  2.64% | 2.1% | 3.24% | 2.67% |  |
+| after_c4 |  5.14% | 2.34% | 5.3% | 4.85% |  |
+| before_c4 |  4.53% | 0.8% | 4.58% | 4.4% |  |
+| vs_c4_lg |  1.43% | 0.55% | 2.36% | 1.46% |  |
+| vs_c4_lg2 |  2.68% | 2.45% | 2.76% | 2.74% |  |
+| vs_bbr_lg |  1.1% | 0.46% | 2.56% | 1.05% |  |
+| vs_bbr_lg2 |  1.55% | 1.25% | 2.47% | 1.54% |  |
+| vs_cubic_lg |  0.61% | 0.59% | 0.82% | 0.55% |  |
+| vs_cubic_lg2 |  0.91% | 0.95% | 2.41% | 0.93% |  |
+| cubic_leaves |  0.53% | 0.48% | 0.91% | 0.54% | |
 
 
 ## Buffer bloat
@@ -1190,62 +1190,61 @@ Here the statistics for the buffer bloat test cases.
 
 ###  average time (s) for buffer bloat tests
 
-|  average time (s) for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average time (s) for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  12.86 | 13.23 | 12.58 | 12.86 | 12.79 |
-| bbloat_c4 |  20.89 | 21.54 | 20.38 | 20.87 | 20.99 |
-| bbloat_bbr |  19.30 | 22.01 | 15.18 | 19.61 | 14.88 |
-| bbloat_cubic |  20.92 | 23.81 | 20.71 | 20.91 | 20.66 |
+| bbloat |  12.86 | 13.10 | 12.58 | 12.86 | 12.79 |
+| bbloat_c4 |  20.88 | 21.51 | 20.38 | 20.86 | 20.99 |
+| bbloat_bbr |  20.22 | 21.76 | 16.16 | 20.29 | 14.88 |
+| bbloat_cubic |  20.93 | 23.15 | 20.71 | 20.91 | 20.66 |
 
 ###  top 90% time (s) for buffer bloat tests
 
-|  top 90% time (s) for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% time (s) for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  12.86 | 13.23 | 12.58 | 12.86 | 12.79 |
-| bbloat_c4 |  20.99 | 22.35 | 20.74 | 20.98 | 21.07 |
-| bbloat_bbr |  20.26 | 22.77 | 15.78 | 20.69 | 14.95 |
-| bbloat_cubic |  21.09 | 24.10 | 20.74 | 21.10 | 20.72 |
+| bbloat |  12.87 | 13.10 | 12.58 | 12.87 | 12.79 |
+| bbloat_c4 |  20.99 | 22.33 | 20.74 | 20.98 | 21.07 |
+| bbloat_bbr |  20.77 | 22.17 | 17.56 | 20.80 | 14.95 |
+| bbloat_cubic |  21.14 | 23.86 | 20.74 | 21.08 | 20.72 |
 
 ###  average RTT (ms) for buffer bloat tests
 
-|  average RTT (ms) for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average RTT (ms) for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  82 | 86 | 219 | 82 | 92 |
-| bbloat_c4 |  244 | 130 | 632 | 246 | 183 |
-| bbloat_bbr |  221 | 117 | 317 | 277 | 168 |
-| bbloat_cubic |  305 | 107 | 665 | 323 | 713 |
+| bbloat |  82 | 90 | 219 | 82 | 92 |
+| bbloat_c4 |  249 | 153 | 632 | 252 | 183 |
+| bbloat_bbr |  243 | 134 | 360 | 245 | 168 |
+| bbloat_cubic |  307 | 120 | 665 | 327 | 713 |
 
 ###  top 90% of RTT + standard deviation (ms) for buffer bloat tests
 
-|  top 90% of RTT + standard deviation (ms) for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% of RTT + standard deviation (ms) for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  88 | 105 | 310 | 88 | 137 |
-| bbloat_c4 |  571 | 208 | 1069 | 556 | 292 |
-| bbloat_bbr |  347 | 163 | 531 | 499 | 220 |
-| bbloat_cubic |  836 | 174 | 1343 | 836 | 1068 |
+| bbloat |  88 | 113 | 310 | 88 | 137 |
+| bbloat_c4 |  533 | 258 | 1070 | 551 | 292 |
+| bbloat_bbr |  405 | 207 | 702 | 424 | 220 |
+| bbloat_cubic |  833 | 229 | 1343 | 847 | 1068 |
 
 ###  average load for buffer bloat tests
 
-|  average load for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average load for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  96% | 93% | 98% | 96% | 97% |
-| bbloat_c4 |  51% | 36% | 56% | 51% | 50% |
-| bbloat_bbr |  64% | 49% | 82% | 64% | 83% |
-| bbloat_cubic |  48% | 20% | 55% | 49% | 61% |
+| bbloat |  96% | 94% | 98% | 96% | 97% |
+| bbloat_c4 |  51% | 41% | 55% | 51% | 50% |
+| bbloat_bbr |  61% | 49% | 77% | 61% | 83% |
+| bbloat_cubic |  48% | 23% | 55% | 49% | 61% |
 
 ###  top 90% load for buffer bloat tests
 
-|  top 90% load for buffer bloat tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% load for buffer bloat tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| bbloat |  96% | 93% | 98% | 96% | 97% |
-| bbloat_c4 |  55% | 40% | 64% | 56% | 52% |
-| bbloat_bbr |  67% | 58% | 89% | 67% | 84% |
-| bbloat_cubic |  56% | 23% | 64% | 56% | 61% |
+| bbloat |  96% | 94% | 98% | 96% | 97% |
+| bbloat_c4 |  55% | 45% | 64% | 55% | 52% |
+| bbloat_bbr |  64% | 54% | 84% | 63% | 84% |
+| bbloat_cubic |  56% | 31% | 64% | 56% | 61% |
 
 ###  average packet loss rate for buffer bloat tests
 
 No losses.
-
 
 ## Wi-Fi
 
@@ -1253,80 +1252,80 @@ Here the statistics for the wifi test cases.
 
 ###  average time (s) for wifi tests
 
-|  average time (s) for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average time (s) for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  3.75 | 5.92 | 4.08 | 3.70 | 3.57 |
-| wifi_fade |  5.13 | 5.32 | 5.24 | 5.07 | 5.06 |
-| wifi_suspension |  4.67 | 4.61 | 4.59 | 4.57 | 4.58 |
-| wifi_bad_bbr |  5.58 | 9.64 | 5.36 | 8.21 | 7.14 |
-| wifi_bad_c4 |  10.64 | 14.01 | 11.12 | 11.09 | 10.81 |
-| wifi_bad_cubic |  10.15 | 13.74 | 10.49 | 10.18 | 9.00 |
+| wifi_bad |  3.80 | 5.08 | 4.05 | 3.72 | 3.57 |
+| wifi_fade |  5.13 | 5.51 | 5.29 | 5.12 | 5.06 |
+| wifi_suspension |  4.66 | 4.57 | 4.59 | 4.66 | 4.58 |
+| wifi_bad_bbr |  5.78 | 9.03 | 5.34 | 5.78 | 7.14 |
+| wifi_bad_c4 |  10.82 | 13.39 | 11.23 | 10.79 | 10.81 |
+| wifi_bad_cubic |  10.06 | 12.97 | 10.20 | 10.26 | 9.00 |
 
 ###  top 90% time (s) for wifi tests
 
-|  top 90% time (s) for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% time (s) for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  4.10 | 6.67 | 4.39 | 4.12 | 3.79 |
-| wifi_fade |  5.46 | 5.70 | 5.44 | 5.37 | 5.29 |
-| wifi_suspension |  4.67 | 4.61 | 4.60 | 4.58 | 4.58 |
-| wifi_bad_bbr |  5.92 | 12.95 | 5.68 | 12.13 | 11.13 |
-| wifi_bad_c4 |  12.18 | 15.07 | 13.98 | 12.25 | 11.99 |
-| wifi_bad_cubic |  12.22 | 15.53 | 13.93 | 12.29 | 11.97 |
+| wifi_bad |  4.26 | 5.57 | 4.33 | 4.18 | 3.79 |
+| wifi_fade |  5.44 | 5.63 | 5.56 | 5.53 | 5.29 |
+| wifi_suspension |  4.67 | 4.57 | 4.60 | 4.67 | 4.58 |
+| wifi_bad_bbr |  6.23 | 11.13 | 5.70 | 6.23 | 11.13 |
+| wifi_bad_c4 |  12.13 | 14.37 | 14.00 | 12.32 | 11.99 |
+| wifi_bad_cubic |  12.23 | 15.31 | 13.83 | 12.29 | 11.97 |
 
 ###  average RTT (ms) for wifi tests
 
-|  average RTT (ms) for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average RTT (ms) for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  135 | 47 | 93 | 138 | 147 |
-| wifi_fade |  145 | 134 | 142 | 146 | 140 |
-| wifi_suspension |  12 | 14 | 27 | 14 | 14 |
-| wifi_bad_bbr |  185 | 78 | 222 | 199 | 198 |
-| wifi_bad_c4 |  217 | 119 | 222 | 217 | 229 |
-| wifi_bad_cubic |  223 | 137 | 199 | 218 | 238 |
+| wifi_bad |  126 | 56 | 94 | 141 | 147 |
+| wifi_fade |  144 | 134 | 140 | 143 | 140 |
+| wifi_suspension |  12 | 17 | 27 | 12 | 14 |
+| wifi_bad_bbr |  194 | 98 | 234 | 199 | 198 |
+| wifi_bad_c4 |  219 | 135 | 221 | 219 | 229 |
+| wifi_bad_cubic |  219 | 139 | 206 | 220 | 238 |
 
 ###  top 90% of RTT + standard deviation (ms) for wifi tests
 
-|  top 90% of RTT + standard deviation (ms) for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% of RTT + standard deviation (ms) for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  281 | 92 | 149 | 279 | 260 |
-| wifi_fade |  211 | 207 | 191 | 208 | 206 |
-| wifi_suspension |  26 | 36 | 45 | 32 | 32 |
-| wifi_bad_bbr |  304 | 153 | 330 | 324 | 324 |
-| wifi_bad_c4 |  326 | 279 | 339 | 331 | 323 |
-| wifi_bad_cubic |  320 | 309 | 318 | 316 | 322 |
+| wifi_bad |  285 | 103 | 148 | 279 | 260 |
+| wifi_fade |  210 | 178 | 191 | 215 | 206 |
+| wifi_suspension |  26 | 39 | 45 | 26 | 32 |
+| wifi_bad_bbr |  311 | 174 | 332 | 308 | 324 |
+| wifi_bad_c4 |  330 | 312 | 338 | 330 | 323 |
+| wifi_bad_cubic |  315 | 303 | 321 | 317 | 322 |
 
 ###  average load for wifi tests
 
-|  average load for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average load for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  93% | 56% | 87% | 95% | 100% |
-| wifi_fade |  84% | 80% | 84% | 84% | 87% |
-| wifi_suspension |  88% | 89% | 91% | 90% | 90% |
-| wifi_bad_bbr |  76% | 41% | 92% | 55% | 64% |
-| wifi_bad_c4 |  36% | 15% | 38% | 31% | 39% |
-| wifi_bad_cubic |  35% | 17% | 39% | 35% | 46% |
+| wifi_bad |  92% | 66% | 89% | 94% | 100% |
+| wifi_fade |  84% | 77% | 83% | 84% | 87% |
+| wifi_suspension |  88% | 90% | 91% | 88% | 90% |
+| wifi_bad_bbr |  73% | 43% | 93% | 73% | 64% |
+| wifi_bad_c4 |  33% | 17% | 41% | 35% | 39% |
+| wifi_bad_cubic |  36% | 18% | 39% | 34% | 46% |
 
 ###  top 90% load for wifi tests
 
-|  top 90% load for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% load for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  105% | 65% | 96% | 105% | 106% |
-| wifi_fade |  89% | 84% | 89% | 88% | 90% |
-| wifi_suspension |  88% | 89% | 91% | 90% | 90% |
-| wifi_bad_bbr |  85% | 59% | 109% | 81% | 83% |
-| wifi_bad_c4 |  55% | 22% | 61% | 48% | 48% |
-| wifi_bad_cubic |  57% | 33% | 78% | 63% | 64% |
+| wifi_bad |  103% | 73% | 98% | 105% | 106% |
+| wifi_fade |  87% | 78% | 89% | 89% | 90% |
+| wifi_suspension |  88% | 90% | 91% | 88% | 90% |
+| wifi_bad_bbr |  80% | 53% | 117% | 83% | 83% |
+| wifi_bad_c4 |  52% | 28% | 77% | 55% | 48% |
+| wifi_bad_cubic |  59% | 38% | 70% | 56% | 64% |
 
 ###  average packet loss rate for wifi tests
 
-|  average packet loss rate for wifi tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average packet loss rate for wifi tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| wifi_bad |  4.79% | 0.17% | 6.55% | 5.44% | 0.0% |
-| wifi_fade |  2.86% | 1.38% | 5.19% | 2.64% | 0.0% |
-| wifi_suspension |  0.08% | 0.1% | 2.21% | 0.08% | 0.0% |
-| wifi_bad_bbr |  4.44% | 0.03% | 14.68% | 6.98% | 0.0% |
-| wifi_bad_c4 |  9.56% | 2.83% | 12.29% | 10.13% | 0.0% |
-| wifi_bad_cubic |  5.18% | 1.24% | 7.03% | 5.38% | 0.0% |
+| wifi_bad |  4.25% | 0.48% | 7.63% | 5.03% |  |
+| wifi_fade |  2.67% | 1.34% | 4.94% | 2.58% |  |
+| wifi_suspension |  0.08% | 0.08% | 2.19% | 0.08% | |
+| wifi_bad_bbr |  3.79% | 0.04% | 15.66% | 4.29% |  |
+| wifi_bad_c4 |  10.48% | 2.88% | 13.78% | 10.18% |  |
+| wifi_bad_cubic |  4.9% | 0.95% | 6.06% | 4.93% | |
 
 
 ## ECN
@@ -1335,63 +1334,63 @@ Here the statistics for the ecn test cases.
 
 ###  average time (s) for ecn tests
 
-|  average time (s) for ecn tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average time (s) for ecn tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| ecn |  4.67 | 4.96 | 7.89 | 4.67 | 4.65 |
-| ecn_c4 |  10.06 | 11.22 | 14.21 | 10.17 | 11.28 |
-| ecn_cubic |  7.89 | 7.06 | 10.74 | 7.79 | 8.53 |
-| ecn_bbr |  12.75 | 12.57 | 16.72 | 13.24 | 13.25 |
-| ecn_c4_lg |  21.63 | 22.95 | 24.85 | 21.64 | |
-| ecn_cubic_lg |  19.34 | 21.88 | 22.94 | 19.37 | |
-| ecn_bbr_lg |  18.23 | 22.81 | 21.92 | 21.52 | |
+| ecn |  4.66 | 4.80 | 7.89 | 4.67 | 4.65 |
+| ecn_c4 |  10.28 | 10.36 | 14.16 | 10.27 | 11.28 |
+| ecn_cubic |  7.84 | 6.94 | 10.93 | 7.81 | 8.53 |
+| ecn_bbr |  13.58 | 12.59 | 17.86 | 13.78 | 13.25 |
+| ecn_c4_lg |  21.63 | 22.40 | 24.73 | 21.63 | |
+| ecn_cubic_lg |  19.20 | 20.05 | 22.78 | 19.30 | |
+| ecn_bbr_lg |  21.51 | 22.64 | 26.34 | 21.43 | |
 
 ###  top 90% time (s) for ecn tests
 
-|  top 90% time (s) for ecn tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% time (s) for ecn tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| ecn |  4.73 | 4.97 | 8.03 | 4.73 | 4.65 |
-| ecn_c4 |  11.71 | 12.74 | 15.63 | 11.55 | 12.80 |
-| ecn_cubic |  8.44 | 7.29 | 12.07 | 8.44 | 9.32 |
-| ecn_bbr |  14.29 | 14.09 | 17.44 | 14.25 | 13.53 |
-| ecn_c4_lg |  21.98 | 23.65 | 25.87 | 21.95 | |
-| ecn_cubic_lg |  20.92 | 23.19 | 24.29 | 20.91 | |
-| ecn_bbr_lg |  20.39 | 23.84 | 25.40 | 21.88 | |
+| ecn |  4.71 | 4.94 | 8.03 | 4.73 | 4.65 |
+| ecn_c4 |  12.06 | 11.24 | 15.73 | 11.65 | 12.80 |
+| ecn_cubic |  8.41 | 7.09 | 12.45 | 8.46 | 9.32 |
+| ecn_bbr |  14.85 | 14.97 | 18.62 | 14.94 | 13.53 |
+| ecn_c4_lg |  22.04 | 23.01 | 26.12 | 21.91 | |
+| ecn_cubic_lg |  20.73 | 21.29 | 24.31 | 20.49 | |
+| ecn_bbr_lg |  22.06 | 23.48 | 27.64 | 22.08 | |
 
 ###  average RTT (ms) for ecn tests
 
-|  average RTT (ms) for ecn tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average RTT (ms) for ecn tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| ecn |  84 | 85 | 88 | 84 | 84 |
-| ecn_c4 |  92 | 92 | 91 | 92 | 108 |
-| ecn_cubic |  93 | 90 | 90 | 93 | 115 |
-| ecn_bbr |  94 | 93 | 88 | 93 | 111 |
-| ecn_c4_lg |  88 | 84 | 88 | 88 | |
-| ecn_cubic_lg |  90 | 85 | 91 | 90 | |
-| ecn_bbr_lg |  90 | 87 | 91 | 87 | |
+| ecn |  84 | 89 | 88 | 84 | 84 |
+| ecn_c4 |  92 | 93 | 91 | 92 | 108 |
+| ecn_cubic |  92 | 90 | 90 | 92 | 115 |
+| ecn_bbr |  95 | 94 | 87 | 95 | 111 |
+| ecn_c4_lg |  88 | 88 | 88 | 89 | |
+| ecn_cubic_lg |  90 | 89 | 92 | 90 | |
+| ecn_bbr_lg |  90 | 87 | 88 | 90 | |
 
 ###  top 90% of RTT + standard deviation (ms) for ecn tests
 
-|  top 90% of RTT + standard deviation (ms) for ecn tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% of RTT + standard deviation (ms) for ecn tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| ecn |  94 | 97 | 101 | 94 | 95 |
-| ecn_c4 |  109 | 110 | 103 | 108 | 133 |
-| ecn_cubic |  112 | 106 | 99 | 112 | 131 |
-| ecn_bbr |  113 | 113 | 101 | 112 | 135 |
-| ecn_c4_lg |  101 | 94 | 97 | 101 | |
-| ecn_cubic_lg |  100 | 99 | 101 | 100 | |
-| ecn_bbr_lg |  101 | 100 | 100 | 99 | |
+| ecn |  94 | 106 | 101 | 95 | 95 |
+| ecn_c4 |  109 | 112 | 103 | 109 | 133 |
+| ecn_cubic |  111 | 109 | 99 | 111 | 131 |
+| ecn_bbr |  115 | 115 | 100 | 115 | 135 |
+| ecn_c4_lg |  101 | 101 | 97 | 101 | |
+| ecn_cubic_lg |  100 | 101 | 101 | 100 | |
+| ecn_bbr_lg |  102 | 99 | 98 | 103 | |
 
 ###  average packet loss rate for ecn tests
 
-|  average packet loss rate for ecn tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average packet loss rate for ecn tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| ecn |  0.05% | 0.92% | 2.25% | 0.06% | 0.0% |
-| ecn_c4 |  0.89% | 0.58% | 0.66% | 0.94% | 0.0% |
-| ecn_cubic |  1.55% | 0.63% | 0.03% | 1.39% | 0.0% |
-| ecn_bbr |  2.03% | 0.86% | 0.4% | 1.17% | 0.0% |
-| ecn_c4_lg |  0.96% | 0.25% | 1.07% | 0.96% | |
-| ecn_cubic_lg |  0.41% | 0.19% | 0.52% | 0.38% | |
-| ecn_bbr_lg |  0.45% | 0.43% | 1.33% | 0.73% | |
+| ecn |  0.05% | 1.25% | 2.25% | 0.06% |  |
+| ecn_c4 |  0.92% | 0.77% | 0.63% | 0.97% |  |
+| ecn_cubic |  1.52% | 1.08% | 0.03% | 1.42% |  |
+| ecn_bbr |  1.37% | 0.91% | 0.68% | 1.32% |  |
+| ecn_c4_lg |  0.95% | 0.68% | 1.06% | 0.99% | |
+| ecn_cubic_lg |  0.34% | 0.27% | 0.52% | 0.37% | |
+| ecn_bbr_lg |  0.85% | 0.82% | 1.52% | 0.82% | |
 
 
 ## Media
@@ -1400,71 +1399,233 @@ Here the statistics for the media test cases.
 
 ###  average av_latency (ms) for media tests
 
-|  average av_latency (ms) for media tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average av_latency (ms) for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
 | media |  31 | 30 | 30 | 31 | 30 |
 | media10 |  45 | 46 | 46 | 45 | 45 |
-| media_600fr |  31 | 30 | 30 | 31 | 31 |
+| media_600fr |  30 | 30 | 30 | 31 | 31 |
 | media_short_long |  101 | 101 | 101 | 101 | 101 |
-| media_wb |  87 | 94 | 80 | 84 | 85 |
-| media_wf |  82 | 83 | 83 | 85 | 83 |
-| media_ws |  24 | 22 | 23 | 22 | 22 |
+| media_wb |  83 | 88 | 82 | 88 | 85 |
+| media_wf |  84 | 81 | 84 | 83 | 83 |
+| media_ws |  22 | 22 | 23 | 24 | 22 |
 | media_ecn |  32 | 32 | 32 | 32 | 32 |
-| media_backload |  35 | 35 | 35 | 35 | 33 |
+| media_backload |  34 | 34 | 34 | 34 | 33 |
 | audio_loss |  104 | 104 | 104 | 104 | |
-| media_loss |  58 | 49 | 47 | 58 | |
-| media_pause_drop |  72 | 75 | 70 | 69 | |
-| media_down |  79 | 315 | 337 | | |
-| media_back |  57 | 114 | 88 | | |
-| layer_up |  60 | 51 | 51 | 60 | |
-| audio_squeeze |  94 | 83 | 108 | 95 | |
-| audio_video_wb |  92 | 87 | 83 | 90 | |
-| audio_video_cubic |  268 | 2283 | 553 | 249 | |
-| four_calls |  54 | 61 | 69 | 54 | |
-| media_blackhole |  245 | 289 | 254 | 245 | |
+| media_loss |  50 | 49 | 47 | 58 | |
+| media_pause_drop |  72 | 70 | 70 | 72 | |
+| media_down |  79 | 298 | 337 | 79 | |
+| media_back |  57 | 111 | 88 | 57 | |
+| layer_up |  51 | 57 | 51 | 61 | |
+| audio_squeeze |  85 | 81 | 108 | 95 | |
+| audio_video_wb |  93 | 86 | 85 | 94 | |
+| audio_video_cubic |  113 | 118 | 567 | 263 | |
+| four_calls |  57 | 66 | 69 | 53 | |
+| media_blackhole |  241 | 242 | 254 | 245 | |
+| bench_clean |  41 | 42 | 41 | 44 | |
+| bench_3g |  176 | 190 | 265 | 176 | |
+| bench_lossy_wifi |  156 | 164 | 160 | 157 | |
+| bench_low_bw |  135 | 197 | 311 | 135 | |
+| bench_bw_drop |  109 | 140 | 191 | 109 | |
 
 ###  top 90% max_latency (ms) for media tests
 
-|  top 90% max_latency (ms) for media tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  top 90% max_latency (ms) for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| media |  41 | 35 | 33 | 41 | 41 |
+| media |  40 | 40 | 33 | 41 | 41 |
 | media10 |  71 | 92 | 92 | 71 | 88 |
-| media_600fr |  42 | 35 | 33 | 42 | 43 |
-| media_short_long |  112 | 105 | 115 | 112 | 112 |
-| media_wb |  324 | 336 | 273 | 286 | 312 |
-| media_wf |  287 | 300 | 301 | 281 | 291 |
+| media_600fr |  40 | 40 | 33 | 42 | 43 |
+| media_short_long |  112 | 106 | 115 | 112 | 112 |
+| media_wb |  321 | 307 | 266 | 320 | 312 |
+| media_wf |  303 | 295 | 296 | 294 | 291 |
 | media_ws |  198 | 197 | 198 | 198 | 198 |
 | media_ecn |  46 | 51 | 51 | 46 | 51 |
-| media_backload |  75 | 87 | 84 | 74 | 83 |
-| audio_loss |  110 | 104 | 104 | 110 | |
-| media_loss |  406 | 132 | 115 | 414 | |
-| media_pause_drop |  202 | 240 | 247 | 188 | |
-| media_down |  348 | 797 | 1205 | | |
-| media_back |  391 | 668 | 572 | | |
-| layer_up |  380 | 156 | 113 | 380 | |
-| audio_squeeze |  899 | 182 | 1027 | 901 | |
-| audio_video_wb |  515 | 354 | 340 | 496 | |
-| audio_video_cubic |  3251 | 5767 | 1096 | 3096 | |
-| four_calls |  276 | 262 | 265 | 276 | |
-| media_blackhole |  1271 | 1368 | 1412 | 1271 | |
+| media_backload |  75 | 87 | 83 | 75 | 83 |
+| audio_loss |  106 | 104 | 104 | 110 | |
+| media_loss |  295 | 132 | 115 | 353 | |
+| media_pause_drop |  202 | 240 | 247 | 202 | |
+| media_down |  348 | 694 | 1205 | 348 | |
+| media_back |  391 | 666 | 572 | 391 | |
+| layer_up |  100 | 305 | 113 | 380 | |
+| audio_squeeze |  833 | 531 | 1027 | 902 | |
+| audio_video_wb |  494 | 331 | 360 | 494 | |
+| audio_video_cubic |  402 | 717 | 1595 | 3472 | |
+| four_calls |  320 | 269 | 266 | 276 | |
+| media_blackhole |  1257 | 1194 | 1411 | 1269 | |
+| bench_clean |  83 | 125 | 82 | 95 | |
+| bench_3g |  531 | 736 | 813 | 531 | |
+| bench_lossy_wifi |  564 | 695 | 570 | 672 | |
+| bench_low_bw |  566 | 671 | 1085 | 566 | |
+| bench_bw_drop |  1065 | 1077 | 1519 | 1068 | |
 
 ###  average packet loss rate for media tests
 
-|  average packet loss rate for media tests| c4 | bbr | cubic | Dec_18 | draft05 |
+|  average packet loss rate for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
 | --------- | ---:| ---:| ---:| ---:| ---:|
-| media_wb |  0.36% | 0.52% | 0.23% | 0.3% | 0.0% |
-| media_wf |  0.06% | 0.06% | 0.06% | 0.07% | 0.0% |
-| media_ws |  0.39% | 0.38% | 0.39% | 0.38% | 0.0% |
+| media_wb |  0.31% | 0.35% | 0.24% | 0.33% |  |
+| media_wf |  0.07% | 0.06% | 0.05% | 0.07% |  |
+| media_ws |  0.38% | 0.27% | 0.39% | 0.39% |  |
 | audio_loss |  0.93% | 0.93% | 0.93% | 0.93% | |
-| media_loss |  0.76% | 0.85% | 0.91% | 0.76% | |
-| media_pause_drop |  0.0% | 1.17% | 0.08% | 0.0% | |
-| media_down |  0.0% | 0.0% | 10.75% | | |
-| audio_squeeze |  12.68% | 13.37% | 12.29% | 12.75% | |
-| audio_video_wb |  2.98% | 2.94% | 2.88% | 2.9% | |
-| audio_video_cubic |  0.23% | 0.12% | 0.28% | 0.22% | |
-| four_calls |  0.17% | 0.28% | 0.2% | 0.16% | |
-| media_blackhole |  3.58% | 1.88% | 3.71% | 3.58% | |
+| media_loss |  0.87% | 0.88% | 0.91% | 0.76% | |
+| media_pause_drop |  0.0% | 0.19% | 0.08% | 0.0% | |
+| media_down |  0.0% | 0.0% | 10.75% | 0.0% | |
+| audio_squeeze |  15.96% | 12.91% | 12.31% | 12.69% | |
+| audio_video_wb |  2.77% | 2.42% | 2.78% | 3.05% | |
+| audio_video_cubic |  0.34% | 0.16% | 0.29% | 0.26% | |
+| four_calls |  0.3% | 0.26% | 0.21% | 0.16% | |
+| media_blackhole |  3.54% | 3.55% | 3.71% | 3.58% | |
+| bench_3g |  0.59% | 1.4% | 4.03% | 0.59% | |
+| bench_lossy_wifi |  4.75% | 4.75% | 4.75% | 4.75% | |
+| bench_low_bw |  0.33% | 3.72% | 10.99% | 0.33% | |
+| bench_bw_drop |  1.01% | 1.83% | 2.77% | 0.94% | |
 
+The following tables are estimates of the media quality, from 1 (bad) to 5 (excellent). They imitate the
+[Media Transports Index](https://labs.livetok.io/media-transports-index), but cannot be compared with its
+results: the simulations do not encode, buffer or play the media, and part of the formula is not published.
+The best possible score is about 4.6.
+
+###  average estimated score for media tests
+
+|  average estimated score for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
+| --------- | ---:| ---:| ---:| ---:| ---:|
+| media |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media10 |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_600fr |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_short_long |  4.55 | 4.55 | 4.55 | 4.55 | |
+| media_wb |  4.45 | 4.45 | 4.52 | 4.43 | |
+| media_wf |  4.57 | 4.59 | 4.54 | 4.56 | |
+| media_ws |  4.54 | 4.54 | 4.54 | 4.54 | |
+| media_ecn |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_backload |  4.62 | 4.62 | 4.61 | 4.61 | |
+| audio_loss |  4.51 | 4.51 | 4.51 | 4.51 | |
+| media_loss |  4.60 | 4.61 | 4.61 | 4.57 | |
+| media_pause_drop |  4.61 | 4.59 | 4.61 | 4.61 | |
+| media_down |  4.22 | 3.96 | 3.91 | 4.22 | |
+| media_back |  4.40 | 4.42 | 4.43 | 4.40 | |
+| layer_up |  4.62 | 4.61 | 4.62 | 4.60 | |
+| audio_squeeze |  3.68 | 3.54 | 3.49 | 3.44 | |
+| audio_video_wb |  4.38 | 4.45 | 4.38 | 4.35 | |
+| audio_video_cubic |  4.48 | 4.46 | 4.27 | 4.13 | |
+| four_calls |  4.50 | 4.58 | 4.56 | 4.53 | |
+| media_blackhole |  3.24 | 3.25 | 3.16 | 3.23 | |
+| bench_clean |  4.62 | 4.62 | 4.62 | 4.62 | |
+| bench_3g |  3.96 | 3.91 | 3.74 | 3.96 | |
+| bench_lossy_wifi |  3.80 | 3.77 | 3.81 | 3.77 | |
+| bench_low_bw |  3.99 | 3.76 | 3.49 | 3.99 | |
+| bench_bw_drop |  4.07 | 4.00 | 3.89 | 4.08 | |
+
+###  worst 10% estimated score for media tests
+
+|  worst 10% estimated score for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
+| --------- | ---:| ---:| ---:| ---:| ---:|
+| media |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media10 |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_600fr |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_short_long |  4.55 | 4.55 | 4.55 | 4.55 | |
+| media_wb |  4.33 | 4.28 | 4.42 | 4.28 | |
+| media_wf |  4.48 | 4.50 | 4.46 | 4.47 | |
+| media_ws |  4.54 | 4.54 | 4.54 | 4.54 | |
+| media_ecn |  4.62 | 4.62 | 4.62 | 4.62 | |
+| media_backload |  4.61 | 4.61 | 4.59 | 4.61 | |
+| audio_loss |  4.50 | 4.51 | 4.50 | 4.50 | |
+| media_loss |  4.59 | 4.60 | 4.61 | 4.56 | |
+| media_pause_drop |  4.61 | 4.60 | 4.61 | 4.61 | |
+| media_down |  4.22 | 3.96 | 3.91 | 4.22 | |
+| media_back |  4.40 | 4.42 | 4.43 | 4.40 | |
+| layer_up |  4.62 | 4.61 | 4.62 | 4.60 | |
+| audio_squeeze |  3.58 | 3.51 | 3.47 | 3.42 | |
+| audio_video_wb |  4.26 | 4.35 | 4.28 | 4.24 | |
+| audio_video_cubic |  4.45 | 4.40 | 4.24 | 3.72 | |
+| four_calls |  4.41 | 4.48 | 4.45 | 4.44 | |
+| media_blackhole |  3.23 | 3.25 | 3.16 | 3.22 | |
+| bench_clean |  4.62 | 4.62 | 4.62 | 4.62 | |
+| bench_3g |  3.95 | 3.88 | 3.72 | 3.95 | |
+| bench_lossy_wifi |  3.76 | 3.73 | 3.78 | 3.74 | |
+| bench_low_bw |  3.99 | 3.75 | 3.46 | 3.99 | |
+| bench_bw_drop |  4.06 | 3.98 | 3.86 | 4.06 | |
+
+###  average estimated audio MOS for media tests
+
+|  average estimated audio MOS for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
+| --------- | ---:| ---:| ---:| ---:| ---:|
+| media |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media10 |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_600fr |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_wb |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_wf |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_ws |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_ecn |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_backload |  4.41 | 4.41 | 4.41 | 4.41 | |
+| audio_loss |  4.34 | 4.34 | 4.34 | 4.34 | |
+| media_loss |  4.36 | 4.36 | 4.38 | 4.36 | |
+| media_pause_drop |  4.41 | 4.40 | 4.41 | 4.41 | |
+| media_down |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_back |  4.41 | 4.41 | 4.41 | 4.41 | |
+| layer_up |  4.41 | 4.41 | 4.41 | 4.41 | |
+| audio_squeeze |  3.23 | 3.03 | 2.97 | 2.91 | |
+| audio_video_wb |  4.41 | 4.41 | 4.41 | 4.41 | |
+| audio_video_cubic |  4.41 | 4.41 | 4.41 | 4.40 | |
+| four_calls |  4.40 | 4.40 | 4.41 | 4.40 | |
+| media_blackhole |  2.84 | 2.84 | 2.84 | 2.84 | |
+| bench_clean |  4.41 | 4.41 | 4.41 | 4.41 | |
+| bench_3g |  4.36 | 4.35 | 4.37 | 4.36 | |
+| bench_lossy_wifi |  3.95 | 4.00 | 4.00 | 3.95 | |
+| bench_low_bw |  4.40 | 4.14 | 4.39 | 4.40 | |
+| bench_bw_drop |  4.36 | 4.28 | 4.34 | 4.36 | |
+
+###  average estimated video MOS for media tests
+
+|  average estimated video MOS for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
+| --------- | ---:| ---:| ---:| ---:| ---:|
+| media |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media10 |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_600fr |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_short_long |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_wb |  3.96 | 3.95 | 4.16 | 3.93 | |
+| media_wf |  4.29 | 4.33 | 4.20 | 4.27 | |
+| media_ws |  4.15 | 4.15 | 4.15 | 4.15 | |
+| media_ecn |  4.41 | 4.41 | 4.41 | 4.41 | |
+| media_backload |  4.41 | 4.41 | 4.40 | 4.40 | |
+| media_loss |  4.41 | 4.41 | 4.41 | 4.36 | |
+| media_pause_drop |  4.41 | 4.35 | 4.41 | 4.41 | |
+| media_down |  3.16 | 3.17 | 3.16 | 3.16 | |
+| media_back |  3.75 | 3.82 | 3.80 | 3.75 | |
+| layer_up |  4.41 | 4.37 | 4.41 | 4.36 | |
+| audio_video_wb |  3.96 | 4.13 | 3.91 | 3.84 | |
+| audio_video_cubic |  4.15 | 4.13 | 3.60 | 3.59 | |
+| four_calls |  4.07 | 4.30 | 4.22 | 4.17 | |
+| media_blackhole |  3.64 | 3.65 | 3.42 | 3.59 | |
+| bench_clean |  4.41 | 4.41 | 4.41 | 4.41 | |
+| bench_3g |  2.46 | 2.42 | 2.37 | 2.46 | |
+| bench_lossy_wifi |  2.51 | 2.45 | 2.56 | 2.39 | |
+| bench_low_bw |  2.44 | 2.28 | 1.96 | 2.44 | |
+| bench_bw_drop |  2.73 | 2.65 | 2.53 | 2.74 | |
+
+###  average estimated lip sync score for media tests
+
+|  average estimated lip sync score for media tests| c4 | bbr | cubic | Dec-30 | Draft05 |
+| --------- | ---:| ---:| ---:| ---:| ---:|
+| media |  5.00 | 5.00 | 5.00 | 5.00 | |
+| media10 |  4.99 | 5.00 | 4.99 | 4.99 | |
+| media_600fr |  5.00 | 5.00 | 5.00 | 5.00 | |
+| media_wb |  4.75 | 4.78 | 4.83 | 4.69 | |
+| media_wf |  4.87 | 4.91 | 4.87 | 4.88 | |
+| media_ws |  5.00 | 5.00 | 4.99 | 4.97 | |
+| media_ecn |  5.00 | 5.00 | 5.00 | 5.00 | |
+| media_backload |  4.96 | 4.97 | 4.93 | 4.96 | |
+| media_loss |  5.00 | 5.00 | 5.00 | 4.92 | |
+| media_pause_drop |  4.90 | 4.94 | 4.95 | 4.90 | |
+| media_down |  4.88 | 4.90 | 4.93 | 4.88 | |
+| media_back |  4.88 | 4.88 | 4.96 | 4.88 | |
+| layer_up |  5.00 | 5.00 | 5.00 | 4.99 | |
+| audio_video_wb |  4.33 | 4.42 | 4.37 | 4.32 | |
+| audio_video_cubic |  4.56 | 4.50 | 4.32 | 3.70 | |
+| four_calls |  4.90 | 4.98 | 4.97 | 4.92 | |
+| media_blackhole |  1.84 | 1.85 | 1.77 | 1.83 | |
+| bench_clean |  5.00 | 5.00 | 5.00 | 5.00 | |
+| bench_3g |  4.99 | 4.94 | 4.83 | 4.99 | |
+| bench_lossy_wifi |  4.51 | 4.42 | 4.46 | 4.58 | |
+| bench_low_bw |  4.85 | 4.54 | 3.72 | 4.85 | |
+| bench_bw_drop |  4.87 | 4.72 | 4.39 | 4.87 | |
 
 # Live Tests {#live-tests}
 

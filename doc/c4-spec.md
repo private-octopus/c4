@@ -488,6 +488,21 @@ down to zero, each time a new era starts, including the era that starts when C4 
 Packet losses do not change it, because they may be random, while delays and CE marks show that a queue
 is building up.
 
+Losses combined with a high delay show that the bottleneck buffer is full. The link may have become slower
+than when the peak rate was measured, but competing connections may cause the same signals. C4 thus
+reduces the peak rate progressively. When it receives a congestion signal caused by packet losses
+outside of the Initial and Recovery states:
+
+~~~
+if previous_era_was_app_limited and
+   rtt_sample > nominal_max_rtt + delay_threshold:
+    peak_rate = max(0.75 * peak_rate, rate_estimate)
+~~~
+
+If in addition `rate_estimate` is lower than half the nominal rate, the high RTT is probably caused by a queue
+and not by jitter. C4 then does not reenter the Initial state because of high jitter,
+as specified after a capacity drop (see {{capacity-drop}}).
+
 This rule does not directly change the nominal rate, the nominal max RTT or the state of C4.
 
 The peak rate is forgotten, and measured again, after a capacity drop (see {{capacity-drop}}),

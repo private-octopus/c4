@@ -2036,6 +2036,13 @@ Stopping after packet losses as well would seem more cautious, but the losses ma
 it, the average latency of audio in the "audio squeeze" test, in which the capacity falls below the audio rate, went from 87 to 122 ms,
 worse than the 96 ms obtained without the peak rate.
 
+If the capacity drops and the buffer is short, C4 may see losses before it detects the capacity drop, and keep the old peak rate.
+Each large frame then fills the buffer, and delays the audio. Forgetting the peak rate
+after losses with a high delay solves that, but competing connections cause the same signals, and half of the gains against Cubic were lost
+in some of our tests. C4 instead reduces the peak rate by 25% each time. In a test in which
+the capacity drops from 10 to 4 Mbps with a 50 ms buffer, the average latency of the large frames
+of the main video layer after the drop is 359 ms, instead of 457 ms if the peak rate is not reduced and 346 ms if it is never used.
+
 We also tried to measure how much the sender is application limited, by comparing the sending
 rate to the nominal rate. That did not work as well. The likely reason is that under competition, the nominal rate comes
 close to the sending rate, and the sender appears not limited just when the peak rate helps most. The ratio between

@@ -256,7 +256,9 @@ C4 maintains a set of variables tracking the evolution of the flow:
 - the start time of the current signs of a capacity drop, and the nominal rate
   before the last reaction to such a drop (see {{capacity-drop}}),
 - the nominal rate and nominal max RTT before the last reaction to packet losses
-  (see {{spurious-losses}}).
+  (see {{spurious-losses}}),
+- whether the previous era was application limited, and the number of eras before
+  the peak rate can be used again (see {{app-limited-peak}}).
 
 
 ## Per era variables {#era-variables}
@@ -424,6 +426,9 @@ to recover after heavy ECN marking.
 pacing_rate = max (pacing_rate, 2*MTU/nominal_max_rtt)
 ~~~
 
+Outside of the initial phase, application limited senders may use a higher pacing rate and
+a larger CWND, see {{app-limited-peak}}.
+
 The "margin" coefficient accounts for errors on the
 estimate of the nominal max rtt, which could cause C4
 to be stuck operating at a too low data rate. It is only
@@ -450,6 +455,58 @@ ECN/CE, or drop them. As a compromise, we set the quantum to
 ~~~
 quantum = max ( min (pacing_rate*4_milliseconds, 64KB), 2*MTU)
 ~~~
+
+### Application limited senders {#app-limited-peak}
+
+The nominal rate tracks the rate actually achieved. If the sender is application limited, for example
+when sending real-time video, competition or packet losses can bring the nominal rate close to the average rate of the
+application. Pacing a large video frame at that rate would delay it, although
+the path could carry it faster.
+
+If the application limited the transmission at any time during the previous era, C4 uses the peak rate defined in {{set_pace}}
+if it is much higher than the nominal rate:
+
+~~~
+target_rate = 0.9 * peak_rate
+
+if (c4_state != initial and
+    previous_era_was_app_limited and
+    peak_hold_eras == 0 and
+    target_rate > 1.5 * nominal_rate and
+    target_rate > pacing_rate):
+    pacing_rate = target_rate
+    cwnd = max(cwnd, target_rate * nominal_max_rtt)
+~~~
+
+The quantum is then computed from the resulting pacing rate.
+If the peak rate is close to the nominal rate there is little to gain, and using it would
+build queues on slow links.
+
+The variable `peak_hold_eras` is initially zero. When C4 receives a congestion signal
+caused by excessive delays or CE marks outside of the Initial state, it sets that variable to 3. The variable is then decremented,
+down to zero, each time a new era starts, including the era that starts when C4 enters Recovery.
+Packet losses do not change it, because they may be random, while delays and CE marks show that a queue
+is building up.
+
+Losses combined with a high delay show that the bottleneck buffer is full. The link may have become slower
+than when the peak rate was measured, but competing connections may cause the same signals. C4 thus
+reduces the peak rate progressively. When it receives a congestion signal caused by packet losses
+outside of the Initial and Recovery states:
+
+~~~
+if previous_era_was_app_limited and
+   rtt_sample > nominal_max_rtt + delay_threshold:
+    peak_rate = max(0.75 * peak_rate, rate_estimate)
+~~~
+
+If in addition `rate_estimate` is lower than half the nominal rate, the high RTT is probably caused by a queue
+and not by jitter. C4 then does not reenter the Initial state because of high jitter,
+as specified after a capacity drop (see {{capacity-drop}}).
+
+This rule does not directly change the nominal rate, the nominal max RTT or the state of C4.
+
+The peak rate is forgotten, and measured again, after a capacity drop (see {{capacity-drop}}),
+and when C4 enters the Initial state again.
 
 ## Initial state {#c4-initial}
 
@@ -1210,6 +1267,7 @@ undo_rtt = max(rtt_sample*7/8,
                3*nominal_max_rtt + 4*MTU/rate_estimate)
 nominal_rate = rate_estimate
 recent_maximum_rate = rate_estimate
+peak_rate = 0
 backlog = 1
 ~~~
 
@@ -1427,6 +1485,7 @@ This section should be deleted before publication as an RFC
   flow control, see {{initial-growth}}
 * set a floor of 2 packets per RTT for the pacing rate
 * detect and react to sudden drops of the path capacity that do not cause losses or CE marks, see {{capacity-drop}}
+* if the sender is application limited, use the peak rate to set the pacing rate and CWND, see {{app-limited-peak}}
 * undo the reaction to packet losses if they are found to be spurious, for example because packets were
   delivered out of order, see {{spurious-losses}}
 * specify the reset after path changes, and the recovery from spurious changes, see {{path-changes}}
